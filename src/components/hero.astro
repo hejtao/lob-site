@@ -45,11 +45,40 @@ const t = useTranslations(locale);
       disableremoteplayback
       aria-label={t.hero.videoLabel}>
     </video>
+    {/* Pause by default: the clip autoplays, and phones often show the poster
+        for a while before the first frame. A play glyph would look like the
+        visitor still needs to start it. */}
+    <button
+      type="button"
+      class="hero-playback"
+      data-label-play={t.hero.play}
+      data-label-pause={t.hero.pause}
+      aria-label={t.hero.pause}
+      data-state="playing">
+      <svg
+        class="hero-playback-icon hero-playback-icon--pause"
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        aria-hidden="true">
+        <rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"></rect>
+        <rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"></rect>
+      </svg>
+      <svg
+        class="hero-playback-icon hero-playback-icon--play"
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        aria-hidden="true">
+        <path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor"></path>
+      </svg>
+    </button>
   </div>
 </main>
 
 <script>
   const video = document.querySelector<HTMLVideoElement>(".hero-video");
+  const playback = document.querySelector<HTMLButtonElement>(".hero-playback");
   if (video) {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -66,6 +95,9 @@ const t = useTranslations(locale);
     let onScreen = true;
     let autoplayBlocked = false;
     let fallbackTried = false;
+    // Optimistic autoplay: keep the pause glyph while the file is still
+    // buffering (common on phones) so the control does not flash "Play".
+    let userPaused = motion.matches;
 
     // Give the video whole-pixel dimensions, so the frame and the clip agree
     // on where the edges are. The frame paints white hairlines over outermost
@@ -97,25 +129,45 @@ const t = useTranslations(locale);
     }
     window.addEventListener("resize", fitVideo);
 
+    const labelPlay = playback?.dataset.labelPlay ?? "Play video";
+    const labelPause = playback?.dataset.labelPause ?? "Pause video";
+
+    const updatePlaybackButton = () => {
+      if (!playback) return;
+      // Drive the glyph from intent, not video.paused: while the clip is still
+      // loading, paused is true even though autoplay is in progress. Icons swap
+      // via [data-state] CSS — SVG.hidden is unreliable across browsers.
+      const showPause = !userPaused;
+      playback.dataset.state = showPause ? "playing" : "paused";
+      playback.setAttribute("aria-label", showPause ? labelPause : labelPlay);
+    };
+
     const startPlayback = () => {
       video.muted = true;
       const attempt = video.play();
       if (attempt && typeof attempt.catch === "function") {
         void attempt.catch(() => {
           // Autoplay is refused (iOS Low Power Mode, strict browser settings).
-          // The poster stays up until the visitor interacts with the page.
+          // Switch to Play so a tap can start it.
           autoplayBlocked = true;
+          userPaused = true;
+          updatePlaybackButton();
         });
       }
     };
 
     const sync = () => {
-      if (motion.matches || document.hidden || !onScreen) {
+      if (userPaused || motion.matches || document.hidden || !onScreen) {
         video.pause();
-        if (motion.matches) video.currentTime = 0;
+        if (motion.matches) {
+          video.currentTime = 0;
+          userPaused = true;
+        }
+        updatePlaybackButton();
         return;
       }
       startPlayback();
+      updatePlaybackButton();
     };
 
     const setSource = (next: string, retrying = false) => {
@@ -148,20 +200,44 @@ const t = useTranslations(locale);
       { threshold: 0.2 },
     ).observe(video);
 
-    motion.addEventListener("change", sync);
+    motion.addEventListener("change", () => {
+      if (motion.matches) userPaused = true;
+      sync();
+    });
     document.addEventListener("visibilitychange", sync);
     smallScreen.addEventListener("change", () => setSource(pickSource()));
+
+    playback?.addEventListener("click", () => {
+      userPaused = !userPaused;
+      autoplayBlocked = false;
+      if (userPaused) {
+        video.pause();
+        updatePlaybackButton();
+        return;
+      }
+      startPlayback();
+      updatePlaybackButton();
+    });
 
     // A first user interaction is enough for most browsers to allow muted
     // playback after they refused it on load.
     const retryPlayback = () => {
-      if (!autoplayBlocked || motion.matches || document.hidden || !onScreen) return;
+      if (
+        !autoplayBlocked ||
+        userPaused ||
+        motion.matches ||
+        document.hidden ||
+        !onScreen
+      ) {
+        return;
+      }
       autoplayBlocked = false;
       startPlayback();
     };
     window.addEventListener("pointerdown", retryPlayback, { passive: true });
     window.addEventListener("keydown", retryPlayback);
 
+    updatePlaybackButton();
     const preferred = pickSource();
     if (preferred && preferred !== source) {
       setSource(preferred);
@@ -208,5 +284,48 @@ const t = useTranslations(locale);
        page scrolls. */
     transform: translateZ(0);
     backface-visibility: hidden;
+  }
+
+  .hero-playback {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: 9999px;
+    background: rgb(23 23 25 / 0.72);
+    color: #fff;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 150ms ease;
+  }
+
+  .hero-playback:hover {
+    background: rgb(23 23 25 / 0.88);
+  }
+
+  .hero-playback:focus-visible {
+    outline: 2px solid #171719;
+    outline-offset: 2px;
+  }
+
+  .hero-playback-icon {
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .hero-playback-icon--play {
+    /* Optical center: play triangles read heavy on the right. */
+    margin-left: 0.125rem;
+  }
+
+  .hero-playback[data-state="playing"] .hero-playback-icon--play,
+  .hero-playback[data-state="paused"] .hero-playback-icon--pause {
+    display: none;
   }
 </style>
