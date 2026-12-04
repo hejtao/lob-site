@@ -28,60 +28,106 @@ const t = useTranslations(locale);
     </h1>
     <p class="text-lg mt-4 text-slate-600 max-w-xl mx-auto">{t.hero.body}</p>
   </div>
-  <div class="hero-frame mt-10 overflow-hidden bg-white md:mt-14">
-    {/* No src in HTML: an inline script below picks mobile vs desktop before
-        the module runs, so phones do not load the desktop file then swap and
-        flash a white frame. */}
-    <video
-      class="hero-video block h-auto w-full max-w-none bg-white object-fill"
-      data-src={heroVideo}
-      data-src-mobile={heroVideoMobile}
-      width={poster.width}
-      height={poster.height}
-      poster={poster.src}
-      muted
-      loop
-      playsinline
-      preload="none"
-      disablepictureinpicture
-      disableremoteplayback
-      aria-label={t.hero.videoLabel}>
-    </video>
-    <script is:inline>
-      (() => {
-        var script = document.currentScript;
-        var video = script && script.previousElementSibling;
-        if (!(video instanceof HTMLVideoElement) || video.getAttribute("src")) return;
-        var desktop = video.getAttribute("data-src") || "";
-        var mobile = video.getAttribute("data-src-mobile") || "";
-        var src =
-          (window.matchMedia("(max-width: 767px)").matches
-            ? mobile || desktop
-            : desktop) || desktop;
-        if (src) video.setAttribute("src", src);
-      })();
-    </script>
-    {/* Real <img> cover: <video poster> often disappears on iOS as soon as
-        src/load/play runs, leaving the white video background until the first
-        decoded frame. Keep this up until `playing`. */}
-    <img
-      class="hero-poster"
-      src={poster.src}
-      width={poster.width}
-      height={poster.height}
-      alt=""
-      decoding="async"
-      fetchpriority="high"
-      draggable="false"
-    />
-    <div class="hero-loading" role="status" aria-live="polite" aria-label={t.hero.loading}>
-      <span class="hero-loading-spinner" aria-hidden="true"></span>
+  <div class="hero-slot mt-10 md:mt-14">
+    <div class="hero-frame overflow-hidden bg-white">
+      {/* No src in HTML: an inline script below picks mobile vs desktop before
+          the module runs, so phones do not load the desktop file then swap and
+          flash a white frame. */}
+      <video
+        class="hero-video block h-auto w-full max-w-none bg-white object-fill"
+        data-src={heroVideo}
+        data-src-mobile={heroVideoMobile}
+        width={poster.width}
+        height={poster.height}
+        poster={poster.src}
+        muted
+        loop
+        playsinline
+        preload="none"
+        disablepictureinpicture
+        disableremoteplayback
+        aria-label={t.hero.videoLabel}>
+      </video>
+      <script is:inline>
+        (() => {
+          var script = document.currentScript;
+          var video = script && script.previousElementSibling;
+          if (!(video instanceof HTMLVideoElement) || video.getAttribute("src")) return;
+          var desktop = video.getAttribute("data-src") || "";
+          var mobile = video.getAttribute("data-src-mobile") || "";
+          var src =
+            (window.matchMedia("(max-width: 767px)").matches
+              ? mobile || desktop
+              : desktop) || desktop;
+          if (src) video.setAttribute("src", src);
+        })();
+      </script>
+      {/* Real <img> cover: <video poster> often disappears on iOS as soon as
+          src/load/play runs, leaving the white video background until the first
+          decoded frame. Keep this up until `playing`. */}
+      <img
+        class="hero-poster"
+        src={poster.src}
+        width={poster.width}
+        height={poster.height}
+        alt=""
+        decoding="async"
+        fetchpriority="high"
+        draggable="false"
+      />
+      <div class="hero-loading" role="status" aria-live="polite" aria-label={t.hero.loading}>
+        <span class="hero-loading-spinner" aria-hidden="true"></span>
+      </div>
+      <button
+        type="button"
+        class="hero-fullscreen"
+        data-label-enter={t.hero.fullscreen}
+        data-label-exit={t.hero.exitFullscreen}
+        aria-label={t.hero.fullscreen}
+        aria-pressed="false">
+        <svg
+          class="hero-fullscreen-icon hero-fullscreen-icon--enter"
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true">
+          {/* YouTube-style: top-left + bottom-right arrows, gap in the middle. */}
+          <path d="M9 3H3v6"></path>
+          <path d="M3 3l7 7"></path>
+          <path d="M15 21h6v-6"></path>
+          <path d="M21 21l-7-7"></path>
+        </svg>
+        <svg
+          class="hero-fullscreen-icon hero-fullscreen-icon--exit"
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true">
+          <path d="M3 9H9V3"></path>
+          <path d="M3 3l7 7"></path>
+          <path d="M21 15H15V21"></path>
+          <path d="M21 21l-7-7"></path>
+        </svg>
+      </button>
     </div>
   </div>
 </main>
 
 <script>
   const video = document.querySelector<HTMLVideoElement>(".hero-video");
+  const fullscreenButton =
+    document.querySelector<HTMLButtonElement>(".hero-fullscreen");
+  const slot = document.querySelector<HTMLElement>(".hero-slot");
   if (video) {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -100,6 +146,7 @@ const t = useTranslations(locale);
     let autoplayBlocked = false;
     let fallbackTried = false;
     let hasPainted = false;
+    let landscapeFullscreen = false;
 
     // Give the video whole-pixel dimensions, so the frame and the clip agree
     // on where the edges are. The frame paints white hairlines over outermost
@@ -115,7 +162,7 @@ const t = useTranslations(locale);
     }
     let fittedWidth = 0;
     const fitVideo = () => {
-      if (!frame) return;
+      if (!frame || landscapeFullscreen) return;
       const width = frame.clientWidth;
       if (!width || width === fittedWidth) return;
       fittedWidth = width;
@@ -165,7 +212,9 @@ const t = useTranslations(locale);
     };
 
     const sync = () => {
-      if (motion.matches || document.hidden || !onScreen) {
+      // Custom landscape fullscreen keeps playing even if the in-flow slot
+      // leaves the intersection root after position:fixed.
+      if (motion.matches || document.hidden || (!onScreen && !landscapeFullscreen)) {
         video.pause();
         if (motion.matches) {
           video.currentTime = 0;
@@ -209,12 +258,16 @@ const t = useTranslations(locale);
 
     motion.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
-    smallScreen.addEventListener("change", () => setSource(pickSource()));
 
     // A first user interaction is enough for most browsers to allow muted
     // playback after they refused it on load.
     const retryPlayback = () => {
-      if (!autoplayBlocked || motion.matches || document.hidden || !onScreen) {
+      if (
+        !autoplayBlocked ||
+        motion.matches ||
+        document.hidden ||
+        (!onScreen && !landscapeFullscreen)
+      ) {
         return;
       }
       autoplayBlocked = false;
@@ -222,6 +275,89 @@ const t = useTranslations(locale);
     };
     window.addEventListener("pointerdown", retryPlayback, { passive: true });
     window.addEventListener("keydown", retryPlayback);
+
+    const labelEnter = fullscreenButton?.dataset.labelEnter ?? "Play fullscreen";
+    const labelExit = fullscreenButton?.dataset.labelExit ?? "Exit fullscreen";
+
+    const updateFullscreenButton = () => {
+      if (!fullscreenButton) return;
+      fullscreenButton.setAttribute(
+        "aria-label",
+        landscapeFullscreen ? labelExit : labelEnter,
+      );
+      fullscreenButton.setAttribute(
+        "aria-pressed",
+        landscapeFullscreen ? "true" : "false",
+      );
+      fullscreenButton.dataset.state = landscapeFullscreen ? "exit" : "enter";
+    };
+
+    const lockLandscape = () => {
+      const orientation = screen.orientation as ScreenOrientation & {
+        lock?: (type: string) => Promise<void>;
+      };
+      if (typeof orientation?.lock !== "function") return;
+      void orientation.lock("landscape").catch(() => {
+        // iOS and many desktop browsers reject lock; CSS rotation covers that.
+      });
+    };
+
+    const unlockOrientation = () => {
+      const orientation = screen.orientation as ScreenOrientation & {
+        unlock?: () => void;
+      };
+      try {
+        orientation?.unlock?.();
+      } catch {
+        // Ignore unlock errors when lock never succeeded.
+      }
+    };
+
+    const setLandscapeFullscreen = (next: boolean) => {
+      if (!frame || landscapeFullscreen === next) return;
+      landscapeFullscreen = next;
+
+      if (next) {
+        // Keep page layout from jumping when the frame leaves normal flow.
+        if (slot) slot.style.height = `${frame.offsetHeight}px`;
+        frame.classList.add("is-landscape-fs");
+        document.body.classList.add("hero-landscape-fs");
+        autoplayBlocked = false;
+        startPlayback();
+        lockLandscape();
+      } else {
+        frame.classList.remove("is-landscape-fs");
+        document.body.classList.remove("hero-landscape-fs");
+        if (slot) slot.style.height = "";
+        unlockOrientation();
+        fittedWidth = 0;
+        fitVideo();
+      }
+
+      updateFullscreenButton();
+      sync();
+    };
+
+    fullscreenButton?.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (!smallScreen.matches) return;
+      setLandscapeFullscreen(!landscapeFullscreen);
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && landscapeFullscreen) {
+        setLandscapeFullscreen(false);
+      }
+    });
+
+    smallScreen.addEventListener("change", () => {
+      setSource(pickSource());
+      if (!smallScreen.matches && landscapeFullscreen) {
+        setLandscapeFullscreen(false);
+      }
+    });
+
+    updateFullscreenButton();
 
     const preferred = pickSource();
     if (!source && preferred) {
@@ -235,6 +371,10 @@ const t = useTranslations(locale);
 </script>
 
 <style>
+  .hero-slot {
+    position: relative;
+  }
+
   .hero-frame {
     position: relative;
     /* Own compositing layer, so the video is clipped and masked on the GPU
@@ -324,6 +464,114 @@ const t = useTranslations(locale);
   @keyframes hero-spin {
     to {
       transform: rotate(360deg);
+    }
+  }
+
+  .hero-fullscreen {
+    display: none;
+  }
+
+  .hero-fullscreen-icon--exit {
+    display: none;
+  }
+
+  .hero-fullscreen[data-state="exit"] .hero-fullscreen-icon--enter {
+    display: none;
+  }
+
+  .hero-fullscreen[data-state="exit"] .hero-fullscreen-icon--exit {
+    display: block;
+  }
+
+  /* Custom landscape fullscreen: works on iOS (no orientation.lock) by
+     rotating the landscape clip when the phone is still portrait. */
+  .hero-frame.is-landscape-fs {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #000;
+    transform: none;
+  }
+
+  .hero-frame.is-landscape-fs::after {
+    display: none;
+  }
+
+  .hero-frame.is-landscape-fs .hero-poster,
+  .hero-frame.is-landscape-fs .hero-loading {
+    visibility: hidden;
+  }
+
+  .hero-frame.is-landscape-fs .hero-video {
+    background: #000;
+    object-fit: contain;
+  }
+
+  @media (orientation: portrait) {
+    .hero-frame.is-landscape-fs .hero-video {
+      /* Fill the landscape plane of a portrait phone, keep the clip ratio. */
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 100vh !important;
+      height: 100vw !important;
+      max-width: none;
+      max-height: none;
+      transform: translate(-50%, -50%) rotate(90deg);
+    }
+  }
+
+  @media (orientation: landscape) {
+    .hero-frame.is-landscape-fs .hero-video {
+      width: 100% !important;
+      height: 100% !important;
+      max-width: 100%;
+      max-height: 100%;
+      transform: none;
+    }
+  }
+
+  :global(body.hero-landscape-fs) {
+    overflow: hidden;
+  }
+
+  @media (max-width: 767px) {
+    .hero-fullscreen {
+      position: absolute;
+      right: 0.75rem;
+      bottom: 0.75rem;
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      border: 0;
+      border-radius: 9999px;
+      background: rgb(23 23 25 / 0.72);
+      color: #fff;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .hero-fullscreen:active {
+      background: rgb(23 23 25 / 0.88);
+    }
+
+    .hero-fullscreen:focus-visible {
+      outline: 2px solid #171719;
+      outline-offset: 2px;
+    }
+
+    .hero-frame.is-landscape-fs .hero-fullscreen {
+      /* Keep the control upright in the screen corner while the video rotates. */
+      position: fixed;
+      right: max(0.75rem, env(safe-area-inset-right));
+      bottom: max(0.75rem, env(safe-area-inset-bottom));
     }
   }
 </style>
