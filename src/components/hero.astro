@@ -70,8 +70,8 @@ const t = useTranslations(locale);
     // Give the video whole-pixel dimensions, so the frame and the clip agree
     // on where the edges are. The frame paints white hairlines over outermost
     // pixels (see .hero-frame::after) to hide the black edge Chromium and
-    // Safari can paint there. The left edge stays clear in Chromium — the
-    // index finger sits there — and only Safari gets a 1px left hairline.
+    // Safari can paint there. Left and top stay clear in Chromium — the index
+    // finger and MacBook bezel sit there — and only Safari gets 1px hairlines.
     const frame = video.parentElement;
     const isSafari =
       /safari/i.test(navigator.userAgent) &&
@@ -185,13 +185,12 @@ const t = useTranslations(locale);
     inset: 0;
     z-index: 2;
     pointer-events: none;
-    /* White hairlines on top/right/bottom. Chromium paints the trailing edge
-       of a playing video layer black for a frame now and then, and Safari
-       paints the layer's edge black while scrolling; those land on outermost
-       pixels the recording leaves white. Skip the left edge by default — the
-       index finger sits there. Safari alone adds a 1px left hairline below. */
+    /* White hairlines on right/bottom. Chromium paints the trailing edge of a
+       playing video layer black for a frame now and then, and Safari paints
+       the layer's edge black while scrolling; those land on outermost pixels
+       the recording leaves white. Skip left and top by default — the index
+       finger and MacBook bezel sit there. Safari alone adds 1px hairlines. */
     box-shadow:
-      inset 0 2px 0 0 #fff,
       inset -2px 0 0 0 #fff,
       inset 0 -2px 0 0 #fff;
   }
@@ -199,7 +198,7 @@ const t = useTranslations(locale);
   .hero-frame.is-safari::after {
     box-shadow:
       inset 1px 0 0 0 #fff,
-      inset 0 2px 0 0 #fff,
+      inset 0 1px 0 0 #fff,
       inset -2px 0 0 0 #fff,
       inset 0 -2px 0 0 #fff;
   }
