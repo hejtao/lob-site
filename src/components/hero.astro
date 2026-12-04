@@ -29,9 +29,11 @@ const t = useTranslations(locale);
     <p class="text-lg mt-4 text-slate-600 max-w-xl mx-auto">{t.hero.body}</p>
   </div>
   <div class="hero-frame mt-10 overflow-hidden bg-white md:mt-14">
+    {/* No src in HTML: an inline script below picks mobile vs desktop before
+        the module runs, so phones do not load the desktop file then swap and
+        flash a white frame. */}
     <video
       class="hero-video block h-auto w-full max-w-none bg-white object-fill"
-      src={heroVideo}
       data-src={heroVideo}
       data-src-mobile={heroVideoMobile}
       width={poster.width}
@@ -45,40 +47,41 @@ const t = useTranslations(locale);
       disableremoteplayback
       aria-label={t.hero.videoLabel}>
     </video>
-    {/* Pause by default: the clip autoplays, and phones often show the poster
-        for a while before the first frame. A play glyph would look like the
-        visitor still needs to start it. */}
-    <button
-      type="button"
-      class="hero-playback"
-      data-label-play={t.hero.play}
-      data-label-pause={t.hero.pause}
-      aria-label={t.hero.pause}
-      data-state="playing">
-      <svg
-        class="hero-playback-icon hero-playback-icon--pause"
-        viewBox="0 0 24 24"
-        width="20"
-        height="20"
-        aria-hidden="true">
-        <rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"></rect>
-        <rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"></rect>
-      </svg>
-      <svg
-        class="hero-playback-icon hero-playback-icon--play"
-        viewBox="0 0 24 24"
-        width="20"
-        height="20"
-        aria-hidden="true">
-        <path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor"></path>
-      </svg>
-    </button>
+    <script is:inline>
+      (() => {
+        var script = document.currentScript;
+        var video = script && script.previousElementSibling;
+        if (!(video instanceof HTMLVideoElement) || video.getAttribute("src")) return;
+        var desktop = video.getAttribute("data-src") || "";
+        var mobile = video.getAttribute("data-src-mobile") || "";
+        var src =
+          (window.matchMedia("(max-width: 767px)").matches
+            ? mobile || desktop
+            : desktop) || desktop;
+        if (src) video.setAttribute("src", src);
+      })();
+    </script>
+    {/* Real <img> cover: <video poster> often disappears on iOS as soon as
+        src/load/play runs, leaving the white video background until the first
+        decoded frame. Keep this up until `playing`. */}
+    <img
+      class="hero-poster"
+      src={poster.src}
+      width={poster.width}
+      height={poster.height}
+      alt=""
+      decoding="async"
+      fetchpriority="high"
+      draggable="false"
+    />
+    <div class="hero-loading" role="status" aria-live="polite" aria-label={t.hero.loading}>
+      <span class="hero-loading-spinner" aria-hidden="true"></span>
+    </div>
   </div>
 </main>
 
 <script>
   const video = document.querySelector<HTMLVideoElement>(".hero-video");
-  const playback = document.querySelector<HTMLButtonElement>(".hero-playback");
   if (video) {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -91,13 +94,12 @@ const t = useTranslations(locale);
     const pickSource = () =>
       (smallScreen.matches ? mobileSrc || desktopSrc : desktopSrc) || desktopSrc;
 
-    let source = video.getAttribute("src") || desktopSrc;
+    // Inline script above usually set the right src already; fall back here.
+    let source = video.getAttribute("src") || "";
     let onScreen = true;
     let autoplayBlocked = false;
     let fallbackTried = false;
-    // Optimistic autoplay: keep the pause glyph while the file is still
-    // buffering (common on phones) so the control does not flash "Play".
-    let userPaused = motion.matches;
+    let hasPainted = false;
 
     // Give the video whole-pixel dimensions, so the frame and the clip agree
     // on where the edges are. The frame paints white hairlines over outermost
@@ -129,18 +131,25 @@ const t = useTranslations(locale);
     }
     window.addEventListener("resize", fitVideo);
 
-    const labelPlay = playback?.dataset.labelPlay ?? "Play video";
-    const labelPause = playback?.dataset.labelPause ?? "Pause video";
-
-    const updatePlaybackButton = () => {
-      if (!playback) return;
-      // Drive the glyph from intent, not video.paused: while the clip is still
-      // loading, paused is true even though autoplay is in progress. Icons swap
-      // via [data-state] CSS — SVG.hidden is unreliable across browsers.
-      const showPause = !userPaused;
-      playback.dataset.state = showPause ? "playing" : "paused";
-      playback.setAttribute("aria-label", showPause ? labelPause : labelPlay);
+    const showPosterCover = () => {
+      hasPainted = false;
+      frame?.classList.remove("is-ready", "is-settled");
     };
+
+    const hideLoading = () => {
+      frame?.classList.add("is-settled");
+    };
+
+    const hidePosterCover = () => {
+      if (hasPainted) return;
+      hasPainted = true;
+      frame?.classList.add("is-ready");
+      hideLoading();
+    };
+
+    // `playing` means a frame is on screen; do not hide earlier on loadeddata —
+    // phones can still show a blank layer between ready and the first paint.
+    video.addEventListener("playing", hidePosterCover);
 
     const startPlayback = () => {
       video.muted = true;
@@ -148,32 +157,30 @@ const t = useTranslations(locale);
       if (attempt && typeof attempt.catch === "function") {
         void attempt.catch(() => {
           // Autoplay is refused (iOS Low Power Mode, strict browser settings).
-          // Switch to Play so a tap can start it.
+          // Keep the poster, but stop the spinner so it does not spin forever.
           autoplayBlocked = true;
-          userPaused = true;
-          updatePlaybackButton();
+          hideLoading();
         });
       }
     };
 
     const sync = () => {
-      if (userPaused || motion.matches || document.hidden || !onScreen) {
+      if (motion.matches || document.hidden || !onScreen) {
         video.pause();
         if (motion.matches) {
           video.currentTime = 0;
-          userPaused = true;
+          hideLoading();
         }
-        updatePlaybackButton();
         return;
       }
       startPlayback();
-      updatePlaybackButton();
     };
 
     const setSource = (next: string, retrying = false) => {
       if (!next || next === source) return;
       if (!retrying) fallbackTried = false;
       source = next;
+      showPosterCover();
       video.src = next;
       video.load();
       sync();
@@ -200,35 +207,14 @@ const t = useTranslations(locale);
       { threshold: 0.2 },
     ).observe(video);
 
-    motion.addEventListener("change", () => {
-      if (motion.matches) userPaused = true;
-      sync();
-    });
+    motion.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
     smallScreen.addEventListener("change", () => setSource(pickSource()));
-
-    playback?.addEventListener("click", () => {
-      userPaused = !userPaused;
-      autoplayBlocked = false;
-      if (userPaused) {
-        video.pause();
-        updatePlaybackButton();
-        return;
-      }
-      startPlayback();
-      updatePlaybackButton();
-    });
 
     // A first user interaction is enough for most browsers to allow muted
     // playback after they refused it on load.
     const retryPlayback = () => {
-      if (
-        !autoplayBlocked ||
-        userPaused ||
-        motion.matches ||
-        document.hidden ||
-        !onScreen
-      ) {
+      if (!autoplayBlocked || motion.matches || document.hidden || !onScreen) {
         return;
       }
       autoplayBlocked = false;
@@ -237,9 +223,10 @@ const t = useTranslations(locale);
     window.addEventListener("pointerdown", retryPlayback, { passive: true });
     window.addEventListener("keydown", retryPlayback);
 
-    updatePlaybackButton();
     const preferred = pickSource();
-    if (preferred && preferred !== source) {
+    if (!source && preferred) {
+      setSource(preferred);
+    } else if (preferred && preferred !== source) {
       setSource(preferred);
     } else {
       sync();
@@ -286,46 +273,57 @@ const t = useTranslations(locale);
     backface-visibility: hidden;
   }
 
-  .hero-playback {
+  .hero-poster {
     position: absolute;
-    right: 0.75rem;
-    bottom: 0.75rem;
-    z-index: 3;
-    display: inline-flex;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .hero-frame.is-ready .hero-poster {
+    visibility: hidden;
+  }
+
+  .hero-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
     align-items: center;
     justify-content: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border: 0;
+    pointer-events: none;
+  }
+
+  .hero-frame.is-ready .hero-loading,
+  .hero-frame.is-settled .hero-loading {
+    visibility: hidden;
+  }
+
+  .hero-loading-spinner {
+    width: 2rem;
+    height: 2rem;
+    border: 2px solid rgb(23 23 25 / 0.12);
+    border-top-color: rgb(23 23 25 / 0.72);
     border-radius: 9999px;
-    background: rgb(23 23 25 / 0.72);
-    color: #fff;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-    transition: background-color 150ms ease;
+    animation: hero-spin 0.7s linear infinite;
   }
 
-  .hero-playback:hover {
-    background: rgb(23 23 25 / 0.88);
+  @media (prefers-reduced-motion: reduce) {
+    .hero-loading-spinner {
+      animation: none;
+      border-color: rgb(23 23 25 / 0.28);
+      border-top-color: rgb(23 23 25 / 0.72);
+    }
   }
 
-  .hero-playback:focus-visible {
-    outline: 2px solid #171719;
-    outline-offset: 2px;
-  }
-
-  .hero-playback-icon {
-    display: block;
-    flex-shrink: 0;
-  }
-
-  .hero-playback-icon--play {
-    /* Optical center: play triangles read heavy on the right. */
-    margin-left: 0.125rem;
-  }
-
-  .hero-playback[data-state="playing"] .hero-playback-icon--play,
-  .hero-playback[data-state="paused"] .hero-playback-icon--pause {
-    display: none;
+  @keyframes hero-spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 </style>

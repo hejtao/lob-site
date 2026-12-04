@@ -36,8 +36,7 @@ export type Dictionary = {
     lines: string[];
     body: string;
     videoLabel: string;
-    play: string;
-    pause: string;
+    loading: string;
   };
   about: {
     title: string;
@@ -92,8 +91,7 @@ const en: Dictionary = {
     lines: ["Speak on your iPhone. ", "Talk to any AI app on your Mac."],
     body: "Use the voice input already on your iPhone. Lob types what you say into the AI app open on your Mac, right where the cursor is.",
     videoLabel: "Speaking on an iPhone to an AI app on a Mac",
-    play: "Play video",
-    pause: "Pause video",
+    loading: "Loading video",
   },
   about: {
     title: "About",
@@ -275,8 +273,7 @@ const zh: Dictionary = {
     lines: ["在 iPhone 上说话，", "跟 Mac 上的任意 AI 应用对话。"],
     body: "用 iPhone 上已有的语音输入。Lob 会把你说的话输入到 Mac 上正在打开的 AI 应用里，就在光标所在的位置。",
     videoLabel: "在 iPhone 上说话，内容进入 Mac 上的 AI 应用",
-    play: "播放视频",
-    pause: "暂停视频",
+    loading: "视频加载中",
   },
   about: {
     title: "关于",
