@@ -68,11 +68,17 @@ const t = useTranslations(locale);
     let fallbackTried = false;
 
     // Give the video whole-pixel dimensions, so the frame and the clip agree
-    // on where the edges are. The frame paints a white ring over the clip's
-    // outermost pixels (see .hero-frame::after) to hide the black hairline
-    // Chromium and Safari can both paint at a video layer's edge, so nothing
-    // here needs to be cropped or scaled past the frame.
+    // on where the edges are. The frame paints white hairlines over outermost
+    // pixels (see .hero-frame::after) to hide the black edge Chromium and
+    // Safari can paint there. The left edge stays clear in Chromium — the
+    // index finger sits there — and only Safari gets a 1px left hairline.
     const frame = video.parentElement;
+    const isSafari =
+      /safari/i.test(navigator.userAgent) &&
+      !/chrome|crios|fxios|edg/i.test(navigator.userAgent);
+    if (frame && isSafari) {
+      frame.classList.add("is-safari");
+    }
     let fittedWidth = 0;
     const fitVideo = () => {
       if (!frame) return;
@@ -179,12 +185,23 @@ const t = useTranslations(locale);
     inset: 0;
     z-index: 2;
     pointer-events: none;
-    /* A white ring over the clip's outermost pixels. Chromium paints the
-       trailing edge of a playing video layer black for a frame now and then,
-       and Safari paints the layer's edge black while scrolling; both land on
-       the outermost pixels, which the recording leaves white, so masking them
-       hides the hairline without cropping or shifting the picture. */
-    box-shadow: inset 0 0 0 2px #fff;
+    /* White hairlines on top/right/bottom. Chromium paints the trailing edge
+       of a playing video layer black for a frame now and then, and Safari
+       paints the layer's edge black while scrolling; those land on outermost
+       pixels the recording leaves white. Skip the left edge by default — the
+       index finger sits there. Safari alone adds a 1px left hairline below. */
+    box-shadow:
+      inset 0 2px 0 0 #fff,
+      inset -2px 0 0 0 #fff,
+      inset 0 -2px 0 0 #fff;
+  }
+
+  .hero-frame.is-safari::after {
+    box-shadow:
+      inset 1px 0 0 0 #fff,
+      inset 0 2px 0 0 #fff,
+      inset -2px 0 0 0 #fff,
+      inset 0 -2px 0 0 #fff;
   }
 
   .hero-video {
