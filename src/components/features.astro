@@ -37,7 +37,18 @@ const features = t.features.items.map((item, index) => ({
           <Icon class="text-white" name={item.icon} />
         </div>
         <div>
-          <h3 class="font-semibold text-lg">{item.title}</h3>{" "}
+          <h3 class="inline-flex items-center gap-1.5 font-semibold text-lg">
+            {item.title}
+            {
+              item.pro && (
+                <span
+                  class="rounded-full bg-[#007AFF] px-1.5 py-0.5 text-[11px] font-bold leading-none text-white"
+                  aria-label="Pro">
+                  Pro
+                </span>
+              )
+            }
+          </h3>
           <p class="text-slate-500 mt-2 leading-relaxed">{item.description}</p>
           {
             item.commands && (

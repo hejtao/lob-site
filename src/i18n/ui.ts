@@ -7,6 +7,8 @@ export type FeatureCopy = {
   title: string;
   description: string;
   commands?: CommandCopy[];
+  /** Paid feature; show the same Pro capsule as the iOS app. */
+  pro?: boolean;
 };
 
 export type PrivacyBlock =
@@ -133,6 +135,7 @@ const en: Dictionary = {
       {
         title: "Text Shortcuts",
         description: "A shortcut runs as soon as you dictate its trigger.",
+        pro: true,
         commands: [
           {
             name: "Send",
@@ -311,6 +314,7 @@ const zh: Dictionary = {
       {
         title: "文本快捷指令",
         description: "一说完触发词，快捷指令就会执行。",
+        pro: true,
         commands: [
           { name: "发送", detail: "会点按发送按钮，从而发送消息并清空输入框。" },
           { name: "清空", detail: "会清空输入框。" },
