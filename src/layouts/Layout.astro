@@ -30,6 +30,8 @@ const zhURL = new URL(localePath("zh", Astro.url.pathname), Astro.url.origin).to
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
+    {/* Homepage injects mobile hero preloads here so they beat the stylesheet. */}
+    <slot name="head" />
     <link rel="icon" type="image/webp" href={favicon.src} />
     <meta name="generator" content={Astro.generator} />
     {
@@ -43,7 +45,6 @@ const zhURL = new URL(localePath("zh", Astro.url.pathname), Astro.url.origin).to
     }
 
     <SEO title={makeTitle} description={description} canonical={canonicalURL} />
-    <slot name="head" />
   </head>
   <body id="top">
     <Navbar />

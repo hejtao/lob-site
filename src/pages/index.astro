@@ -5,7 +5,8 @@ import Download from "@/components/download.astro";
 import Features from "@/components/features.astro";
 import Hero from "@/components/hero.astro";
 import Layout from "@/layouts/Layout.astro";
-import posterMobile from "@/assets/lob-poster-960.webp";
+import posterMobile from "@/assets/lob-poster-480.webp";
+import heroVideoMobile from "@/assets/lob-720.mp4";
 ---
 
 <Layout>
@@ -16,7 +17,24 @@ import posterMobile from "@/assets/lob-poster-960.webp";
       href={posterMobile.src}
       type="image/webp"
       media="(max-width: 767px)"
+      fetchpriority="high"
     />
+    {/* Detached video warms the HTTP cache in Safari and Chrome before the
+        hero markup is parsed. link rel=preload as=video is ignored on Safari. */}
+    <script is:inline define:vars={{ lobMobileVideo: heroVideoMobile }}>
+      (() => {
+        if (!window.matchMedia("(max-width: 767px)").matches) return;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        var warm = document.createElement("video");
+        warm.muted = true;
+        warm.defaultMuted = true;
+        warm.playsInline = true;
+        warm.setAttribute("playsinline", "");
+        warm.preload = "auto";
+        warm.src = lobMobileVideo;
+        window.__lobHeroWarm = warm;
+      })();
+    </script>
   </Fragment>
   <Container>
     <Hero />

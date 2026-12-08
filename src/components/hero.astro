@@ -1,8 +1,8 @@
 ---
 import poster from "@/assets/lob-poster.webp";
-import posterMobile from "@/assets/lob-poster-960.webp";
+import posterMobile from "@/assets/lob-poster-480.webp";
 import heroVideo from "@/assets/lob.mp4";
-import heroVideoMobile from "@/assets/lob-960.mp4";
+import heroVideoMobile from "@/assets/lob-720.mp4";
 import { getLocale, useTranslations } from "@/i18n";
 
 const locale = getLocale(Astro.url.pathname);
@@ -44,6 +44,10 @@ const t = useTranslations(locale);
         muted
         loop
         playsinline
+        webkit-playsinline
+        x5-playsinline
+        x5-video-player-type="h5"
+        x5-video-player-fullscreen="false"
         preload="none"
         disablepictureinpicture
         disableremoteplayback
@@ -57,20 +61,48 @@ const t = useTranslations(locale);
           var desktop = video.getAttribute("data-src") || "";
           var mobile = video.getAttribute("data-src-mobile") || "";
           var isMobile = window.matchMedia("(max-width: 767px)").matches;
+          var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
           var src = (isMobile ? mobile || desktop : desktop) || desktop;
           if (!src) return;
-          video.setAttribute("src", src);
-          // Hero is above the fold on phones. Start buffering (and muted play)
-          // here so we do not wait for the deferred module before the first
-          // network byte. Reduced-motion visitors keep the poster only.
-          if (!isMobile || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            return;
+
+          // On phones the homepage head already started a detached <video> on
+          // this URL. Reuse that element so we do not open a second download.
+          var warm = window.__lobHeroWarm;
+          if (
+            isMobile &&
+            !reduced &&
+            warm instanceof HTMLVideoElement &&
+            warm.getAttribute("src") === mobile
+          ) {
+            warm.className = video.className;
+            // Copy Astro scoped attrs so component CSS still matches.
+            Array.prototype.forEach.call(video.attributes, function (attr) {
+              if (attr.name === "src" || attr.name === "class") return;
+              warm.setAttribute(attr.name, attr.value);
+            });
+            warm.muted = true;
+            warm.defaultMuted = true;
+            warm.loop = true;
+            warm.playsInline = true;
+            warm.setAttribute("playsinline", "");
+            warm.setAttribute("webkit-playsinline", "");
+            warm.setAttribute("x5-playsinline", "");
+            warm.setAttribute("x5-video-player-type", "h5");
+            warm.setAttribute("x5-video-player-fullscreen", "false");
+            warm.setAttribute("preload", "auto");
+            warm.disablePictureInPicture = true;
+            video.replaceWith(warm);
+            video = warm;
+            window.__lobHeroWarm = undefined;
+          } else {
+            video.setAttribute("src", src);
+            window.__lobHeroWarm = undefined;
           }
-          video.setAttribute("preload", "auto");
+
+          // Hero is above the fold on phones. Start muted playback here so we
+          // do not wait for the deferred module. Reduced-motion keeps poster.
+          if (!isMobile || reduced) return;
           video.muted = true;
-          try {
-            video.load();
-          } catch (e) {}
           var frame = video.parentElement;
           video.addEventListener(
             "playing",
@@ -107,7 +139,30 @@ const t = useTranslations(locale);
         />
       </picture>
       <div class="hero-loading" role="status" aria-live="polite" aria-label={t.hero.loading}>
-        <span class="hero-loading-spinner" aria-hidden="true"></span>
+        {/* SVG spinner: WeChat/X5 drops CSS Color 4 and 8-digit hex borders, so a
+            pure CSS ring was invisible in the in-app browser. */}
+        <svg
+          class="hero-loading-spinner"
+          viewBox="0 0 32 32"
+          width="32"
+          height="32"
+          aria-hidden="true">
+          <circle
+            cx="16"
+            cy="16"
+            r="12"
+            fill="none"
+            stroke="#171719"
+            stroke-opacity="0.14"
+            stroke-width="3"></circle>
+          <path
+            d="M16 4a12 12 0 0 1 12 12"
+            fill="none"
+            stroke="#171719"
+            stroke-opacity="0.72"
+            stroke-width="3"
+            stroke-linecap="round"></path>
+        </svg>
       </div>
       <button
         type="button"
@@ -235,6 +290,15 @@ const t = useTranslations(locale);
       hasPainted = true;
     }
 
+    const settleAfterAutoplayBlock = () => {
+      if (!autoplayBlocked || hasPainted) return;
+      // Keep the spinner while the clip is still downloading (WeChat often
+      // rejects play() immediately, before any bytes arrive).
+      if (video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+        hideLoading();
+      }
+    };
+
     const startPlayback = () => {
       video.muted = true;
       const attempt = video.play();
@@ -247,10 +311,17 @@ const t = useTranslations(locale);
               ? String((err as { name: unknown }).name)
               : "";
           if (name === "AbortError") return;
-          // Autoplay is refused (iOS Low Power Mode, strict browser settings).
-          // Keep the poster, but stop the spinner so it does not spin forever.
+          // Autoplay is refused (WeChat, iOS Low Power Mode, strict settings).
+          // Keep the poster; only drop the spinner once enough media is buffered
+          // (or on error), so WeChat still shows loading while the file arrives.
           autoplayBlocked = true;
-          hideLoading();
+          settleAfterAutoplayBlock();
+          if (!frame?.classList.contains("is-settled")) {
+            video.addEventListener("canplay", settleAfterAutoplayBlock, {
+              once: true,
+            });
+            video.addEventListener("error", hideLoading, { once: true });
+          }
         });
       }
     };
@@ -481,7 +552,8 @@ const t = useTranslations(locale);
   .hero-loading {
     position: absolute;
     inset: 0;
-    z-index: 2;
+    /* Above the hairline mask (::after is also 2) so WeChat/X5 still paints it. */
+    z-index: 3;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -494,24 +566,30 @@ const t = useTranslations(locale);
   }
 
   .hero-loading-spinner {
+    display: block;
     width: 2rem;
     height: 2rem;
-    border: 2px solid rgb(23 23 25 / 0.12);
-    border-top-color: rgb(23 23 25 / 0.72);
-    border-radius: 9999px;
+    -webkit-animation: hero-spin 0.7s linear infinite;
     animation: hero-spin 0.7s linear infinite;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .hero-loading-spinner {
+      -webkit-animation: none;
       animation: none;
-      border-color: rgb(23 23 25 / 0.28);
-      border-top-color: rgb(23 23 25 / 0.72);
+    }
+  }
+
+  @-webkit-keyframes hero-spin {
+    to {
+      -webkit-transform: rotate(360deg);
+      transform: rotate(360deg);
     }
   }
 
   @keyframes hero-spin {
     to {
+      -webkit-transform: rotate(360deg);
       transform: rotate(360deg);
     }
   }
