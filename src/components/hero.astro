@@ -689,7 +689,9 @@ const t = useTranslations(locale);
       right: 0.75rem;
       bottom: 0.75rem;
       z-index: 3;
-      display: inline-flex;
+      /* Stay hidden while the spinner is up; show once the clip is ready or
+         settled (autoplay blocked but buffered). */
+      display: none;
       align-items: center;
       justify-content: center;
       width: 2.25rem;
@@ -700,6 +702,12 @@ const t = useTranslations(locale);
       color: #fff;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    .hero-frame.is-ready .hero-fullscreen,
+    .hero-frame.is-settled .hero-fullscreen,
+    .hero-frame.is-landscape-fs .hero-fullscreen {
+      display: inline-flex;
     }
 
     .hero-fullscreen-icon {
