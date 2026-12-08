@@ -225,20 +225,28 @@ const t = useTranslations(locale);
       hideLoading();
     };
 
-    // `playing` means a frame is on screen; do not hide earlier on loadeddata —
-    // phones can still show a blank layer between ready and the first paint.
-    // The inline script may already have started muted playback on phones —
-    // catch up if we missed that first `playing` event.
+    // `playing` means a frame is on screen; do not hide earlier on loadeddata /
+    // readyState — phones can still show a blank layer between buffered data
+    // and the first paint, and play() clears `paused` before `playing` fires.
+    // The inline script may already have reached `playing` on phones; catch up
+    // from the class it sets, never from readyState alone.
     video.addEventListener("playing", hidePosterCover);
-    if (!video.paused && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-      hidePosterCover();
+    if (frame?.classList.contains("is-ready")) {
+      hasPainted = true;
     }
 
     const startPlayback = () => {
       video.muted = true;
       const attempt = video.play();
       if (attempt && typeof attempt.catch === "function") {
-        void attempt.catch(() => {
+        void attempt.catch((err: unknown) => {
+          // pause()/load() abort an in-flight play(); that is not an autoplay
+          // block — keep the spinner until a real frame paints or NotAllowed.
+          const name =
+            err && typeof err === "object" && "name" in err
+              ? String((err as { name: unknown }).name)
+              : "";
+          if (name === "AbortError") return;
           // Autoplay is refused (iOS Low Power Mode, strict browser settings).
           // Keep the poster, but stop the spinner so it does not spin forever.
           autoplayBlocked = true;
