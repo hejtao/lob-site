@@ -3,8 +3,9 @@ import { SEO } from "astro-seo";
 import Navbar from "@/components/navbar/navbar.astro";
 import favicon from "@/assets/icon.webp";
 import { getLocale, htmlLang, isLocalizedPath, localePath, useTranslations } from "@/i18n";
-import "@fontsource-variable/inter/index.css";
-import "@fontsource-variable/bricolage-grotesque";
+import bricolageLatin from "@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2?url";
+import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import "../styles/fonts.css";
 import "../styles/global.css";
 
 export interface Props {
@@ -23,6 +24,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.url.origin).toString();
 const localized = isLocalizedPath(Astro.url.pathname);
 const enURL = new URL(localePath("en", Astro.url.pathname), Astro.url.origin).toString();
 const zhURL = new URL(localePath("zh", Astro.url.pathname), Astro.url.origin).toString();
+const preloadDisplayFont = locale !== "zh";
 ---
 
 <!doctype html>
@@ -30,7 +32,26 @@ const zhURL = new URL(localePath("zh", Astro.url.pathname), Astro.url.origin).to
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
-    {/* Homepage injects mobile hero preloads here so they beat the stylesheet. */}
+    {/* Fonts before hero video warm: title must not wait behind the mp4. */}
+    {
+      preloadDisplayFont && (
+        <link
+          rel="preload"
+          as="font"
+          type="font/woff2"
+          href={bricolageLatin}
+          crossorigin
+        />
+      )
+    }
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href={interLatin}
+      crossorigin
+    />
+    {/* Homepage injects mobile hero preloads after fonts. */}
     <slot name="head" />
     <link rel="icon" type="image/webp" href={favicon.src} />
     <meta name="generator" content={Astro.generator} />
