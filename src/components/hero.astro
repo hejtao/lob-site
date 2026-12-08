@@ -1,7 +1,8 @@
 ---
 import poster from "@/assets/lob-poster.webp";
+import posterMobile from "@/assets/lob-poster-960.webp";
 import heroVideo from "@/assets/lob.mp4";
-import heroVideoMobile from "@/assets/lob-1280.mp4";
+import heroVideoMobile from "@/assets/lob-960.mp4";
 import { getLocale, useTranslations } from "@/i18n";
 
 const locale = getLocale(Astro.url.pathname);
@@ -39,7 +40,7 @@ const t = useTranslations(locale);
         data-src-mobile={heroVideoMobile}
         width={poster.width}
         height={poster.height}
-        poster={poster.src}
+        poster={posterMobile.src}
         muted
         loop
         playsinline
@@ -55,26 +56,56 @@ const t = useTranslations(locale);
           if (!(video instanceof HTMLVideoElement) || video.getAttribute("src")) return;
           var desktop = video.getAttribute("data-src") || "";
           var mobile = video.getAttribute("data-src-mobile") || "";
-          var src =
-            (window.matchMedia("(max-width: 767px)").matches
-              ? mobile || desktop
-              : desktop) || desktop;
-          if (src) video.setAttribute("src", src);
+          var isMobile = window.matchMedia("(max-width: 767px)").matches;
+          var src = (isMobile ? mobile || desktop : desktop) || desktop;
+          if (!src) return;
+          video.setAttribute("src", src);
+          // Hero is above the fold on phones. Start buffering (and muted play)
+          // here so we do not wait for the deferred module before the first
+          // network byte. Reduced-motion visitors keep the poster only.
+          if (!isMobile || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            return;
+          }
+          video.setAttribute("preload", "auto");
+          video.muted = true;
+          try {
+            video.load();
+          } catch (e) {}
+          var frame = video.parentElement;
+          video.addEventListener(
+            "playing",
+            function () {
+              if (frame) frame.classList.add("is-ready", "is-settled");
+            },
+            { once: true },
+          );
+          var attempt = video.play();
+          if (attempt && typeof attempt.catch === "function") {
+            attempt.catch(function () {});
+          }
         })();
       </script>
       {/* Real <img> cover: <video poster> often disappears on iOS as soon as
           src/load/play runs, leaving the white video background until the first
-          decoded frame. Keep this up until `playing`. */}
-      <img
-        class="hero-poster"
-        src={poster.src}
-        width={poster.width}
-        height={poster.height}
-        alt=""
-        decoding="async"
-        fetchpriority="high"
-        draggable="false"
-      />
+          decoded frame. Keep this up until `playing`. Use <picture> so phones
+          never pull the 2560 poster (srcset alone still picks it on 3x DPR). */}
+      <picture>
+        <source
+          media="(max-width: 767px)"
+          srcset={posterMobile.src}
+          type="image/webp"
+        />
+        <img
+          class="hero-poster"
+          src={poster.src}
+          width={poster.width}
+          height={poster.height}
+          alt=""
+          decoding="async"
+          fetchpriority="high"
+          draggable="false"
+        />
+      </picture>
       <div class="hero-loading" role="status" aria-live="polite" aria-label={t.hero.loading}>
         <span class="hero-loading-spinner" aria-hidden="true"></span>
       </div>
@@ -196,7 +227,12 @@ const t = useTranslations(locale);
 
     // `playing` means a frame is on screen; do not hide earlier on loadeddata —
     // phones can still show a blank layer between ready and the first paint.
+    // The inline script may already have started muted playback on phones —
+    // catch up if we missed that first `playing` event.
     video.addEventListener("playing", hidePosterCover);
+    if (!video.paused && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+      hidePosterCover();
+    }
 
     const startPlayback = () => {
       video.muted = true;
@@ -413,10 +449,15 @@ const t = useTranslations(locale);
     backface-visibility: hidden;
   }
 
-  .hero-poster {
+  .hero-frame > picture {
     position: absolute;
     inset: 0;
     z-index: 1;
+    display: block;
+    pointer-events: none;
+  }
+
+  .hero-poster {
     display: block;
     width: 100%;
     height: 100%;
@@ -425,7 +466,7 @@ const t = useTranslations(locale);
     user-select: none;
   }
 
-  .hero-frame.is-ready .hero-poster {
+  .hero-frame.is-ready > picture {
     visibility: hidden;
   }
 
@@ -501,7 +542,7 @@ const t = useTranslations(locale);
     display: none;
   }
 
-  .hero-frame.is-landscape-fs .hero-poster,
+  .hero-frame.is-landscape-fs > picture,
   .hero-frame.is-landscape-fs .hero-loading {
     visibility: hidden;
   }

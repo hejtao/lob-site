@@ -5,9 +5,19 @@ import Download from "@/components/download.astro";
 import Features from "@/components/features.astro";
 import Hero from "@/components/hero.astro";
 import Layout from "@/layouts/Layout.astro";
+import posterMobile from "@/assets/lob-poster-960.webp";
 ---
 
 <Layout>
+  <Fragment slot="head">
+    <link
+      rel="preload"
+      as="image"
+      href={posterMobile.src}
+      type="image/webp"
+      media="(max-width: 767px)"
+    />
+  </Fragment>
   <Container>
     <Hero />
     <About />

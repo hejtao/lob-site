@@ -40,9 +40,9 @@ About, Features, and Download in the header jump to `#about`, `#features`, and `
 
 ## Hero media
 
-`src/assets/lob.mp4` and `src/assets/lob-1280.mp4` are committed in their web-ready form: H.264 High profile, yuv420p, no audio, fast-start (`moov` before `mdat`). Do not commit the master recording: it is 7078×4320 HEVC with an AAC track, far too heavy for the page, and Chrome, Firefox and Edge cannot play it.
+`src/assets/lob.mp4` and `src/assets/lob-960.mp4` are committed in their web-ready form: H.264, yuv420p, no audio, fast-start (`moov` before `mdat`). Desktop uses High profile; the phone clip uses Main for broader mobile decode. Do not commit the master recording: it is 7078×4320 HEVC with an AAC track, far too heavy for the page, and Chrome, Firefox and Edge cannot play it.
 
-An inline script picks `lob-1280.mp4` on phones (≤767px) and `lob.mp4` on wider screens before the module runs, so phones do not download the desktop file and then swap. A real `<img>` poster cover stays over the white video background until the `playing` event (iOS often drops the native `poster` as soon as load/play starts). Nothing is fetched until the clip is on screen, and playback pauses when the tab is hidden, when the hero scrolls away, or when the visitor asked for reduced motion.
+An inline script picks `lob-960.mp4` on phones (≤767px) and `lob.mp4` on wider screens before the module runs, so phones do not download the desktop file then swap. On phones it also sets `preload="auto"` and starts muted playback immediately, instead of waiting for the deferred module — the hero is above the fold. The homepage preloads `lob-poster-960.webp` under `max-width: 767px`. A real `<img>` cover (responsive `srcset` so phones skip the 2560 poster) stays over the white video background until the `playing` event (iOS often drops the native `poster` as soon as load/play starts). Playback pauses when the tab is hidden, when the hero scrolls away, or when the visitor asked for reduced motion.
 
 The player draws the clip at exactly its frame size and paints two-pixel white hairlines on the right and bottom edges (`.hero-frame::after`). Chromium occasionally paints the trailing edge of a playing video layer black for a frame — mostly while scrolling or at some zoom levels — and Safari paints the layer's edge black while scrolling; those land on outermost pixels the recording leaves white, so the hairlines hide them. Left and top stay unmasked in Chromium (index finger and MacBook bezel sit there); Safari alone gets 1px hairlines on those edges for the same bug. Nothing is cropped or shifted: the clip maps one-to-one onto the frame.
 
@@ -58,27 +58,31 @@ ffmpeg -i master.mp4 \
   src/assets/lob.mp4
 ```
 
-The phone clip is the same footage at 1280×780:
+The phone clip is the same footage at 960×586 (~400KB):
 
 ```bash
 ffmpeg -i master.mp4 \
-  -vf "crop=7078:4316:0:2,scale=1280:780:flags=lanczos,format=yuv420p" \
-  -c:v libx264 -preset slow -crf 23 -profile:v high -level 4.0 \
-  -g 60 -keyint_min 30 -sc_threshold 0 \
+  -vf "crop=7078:4316:0:2,scale=960:586:flags=lanczos,format=yuv420p" \
+  -c:v libx264 -preset slow -crf 28 -profile:v main -level 3.1 \
+  -g 48 -keyint_min 24 -sc_threshold 0 \
   -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
   -movflags +faststart -an -map_metadata -1 \
-  src/assets/lob-1280.mp4
+  src/assets/lob-960.mp4
 ```
 
-Then regenerate the poster from the first frame so it matches the clip:
+Then regenerate both posters from the first frame so they match the clip:
 
 ```bash
 ffmpeg -ss 0.1 -i master.mp4 -frames:v 1 \
   -vf "crop=7078:4316:0:2,scale=2560:1560:flags=lanczos" \
   -c:v libwebp -quality 80 -y src/assets/lob-poster.webp
+
+ffmpeg -ss 0.1 -i master.mp4 -frames:v 1 \
+  -vf "crop=7078:4316:0:2,scale=960:586:flags=lanczos" \
+  -c:v libwebp -quality 70 -y src/assets/lob-poster-960.webp
 ```
 
-`-an` keeps the clip silent: the hero is muted anyway, and a stray audio track only makes autoplay less reliable. `-movflags +faststart` lets the browser start decoding before the whole file has arrived. Keep the poster and video dimensions in sync; the `<video>` element uses the poster's width and height to reserve space and avoid layout shift.
+`-an` keeps the clip silent: the hero is muted anyway, and a stray audio track only makes autoplay less reliable. `-movflags +faststart` lets the browser start decoding before the whole file has arrived. Keep the poster and video dimensions in sync; the `<video>` element uses the desktop poster's width and height to reserve space and avoid layout shift.
 
 ## Download URLs
 

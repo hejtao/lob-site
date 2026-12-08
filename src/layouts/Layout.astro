@@ -43,6 +43,7 @@ const zhURL = new URL(localePath("zh", Astro.url.pathname), Astro.url.origin).to
     }
 
     <SEO title={makeTitle} description={description} canonical={canonicalURL} />
+    <slot name="head" />
   </head>
   <body id="top">
     <Navbar />
@@ -50,7 +51,7 @@ const zhURL = new URL(localePath("zh", Astro.url.pathname), Astro.url.origin).to
     <style is:global>
       /* Improve Page speed */
       /* https://css-tricks.com/almanac/properties/c/content-visibility/ */
-      img {
+      img:not(.hero-poster) {
         content-visibility: auto;
       }
     </style>
