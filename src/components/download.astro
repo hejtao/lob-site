@@ -3,8 +3,8 @@ import { Picture } from "astro:assets";
 import QRCode from "qrcode";
 // @ts-ignore
 import { Icon } from "astro-icon/components";
-import leftBottom from "@/assets/left-bottom.png";
-import rightBottom from "@/assets/right-bottom.png";
+import leftBottom from "@/assets/left-bottom.webp";
+import rightBottom from "@/assets/right-bottom.webp";
 import { getLocale, localePath, useTranslations } from "@/i18n";
 
 const locale = getLocale(Astro.url.pathname);
@@ -26,9 +26,9 @@ const year = new Date().getFullYear();
     alt=""
     formats={["avif", "webp"]}
     fallbackFormat="webp"
-    widths={[500, 720, 960]}
+    widths={[500, 720, 972]}
     sizes="(min-width: 1280px) 486px, calc(61.4vw - 300px)"
-    quality={66}
+    quality={70}
     loading="lazy"
     decoding="async"
     pictureAttributes={{
@@ -43,9 +43,9 @@ const year = new Date().getFullYear();
     alt=""
     formats={["avif", "webp"]}
     fallbackFormat="webp"
-    widths={[200, 270, 400, 540]}
+    widths={[270, 400, 540]}
     sizes="(min-width: 1280px) 265px, calc(50vw - 380px)"
-    quality={66}
+    quality={70}
     loading="lazy"
     decoding="async"
     pictureAttributes={{
