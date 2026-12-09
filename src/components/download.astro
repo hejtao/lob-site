@@ -29,14 +29,14 @@ const year = new Date().getFullYear();
     widths={[500, 720, 972]}
     sizes="(min-width: 1280px) 486px, calc(61.4vw - 300px)"
     quality={70}
-    loading="lazy"
+    loading="eager"
     decoding="async"
     pictureAttributes={{
       class:
         "pointer-events-none absolute right-0 bottom-0 z-0 hidden w-[max(7rem,min(486px,calc(61.4%-276px)))] select-none min-[1150px]:block",
       "aria-hidden": "true",
     }}
-    class="block h-auto w-full"
+    class="download-art block h-auto w-full"
   />
   <Picture
     src={leftBottom}
@@ -46,14 +46,14 @@ const year = new Date().getFullYear();
     widths={[270, 400, 540]}
     sizes="(min-width: 1280px) 265px, calc(50vw - 380px)"
     quality={70}
-    loading="lazy"
+    loading="eager"
     decoding="async"
     pictureAttributes={{
       class:
         "pointer-events-none absolute bottom-0 left-0 z-0 hidden w-[calc(50%-360px)] origin-bottom-left scale-[1.02] select-none min-[1150px]:block",
       "aria-hidden": "true",
     }}
-    class="block h-auto w-full"
+    class="download-art block h-auto w-full"
   />
   <div class="relative z-20 mx-auto max-w-4xl px-4 text-center">
     <p class="inline-flex rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-[#ffc147]">
