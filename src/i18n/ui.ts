@@ -6,6 +6,8 @@ export type CommandCopy = {
 export type FeatureCopy = {
   title: string;
   description: string;
+  /** Scope-limiting sentence rendered with emphasis after description. */
+  descriptionEmphasis?: string;
   commands?: CommandCopy[];
   /** Paid feature; show the same Pro capsule as the iOS app. */
   pro?: boolean;
@@ -116,7 +118,8 @@ const en: Dictionary = {
       {
         title: "Keep the voice input you already use",
         description:
-          "Dictate with the voice input already on your iPhone, including the built-in one. Lob only sends that text to your Mac.",
+          "Dictate with the voice input already on your iPhone, including the built-in one.",
+        descriptionEmphasis: "Lob only sends that text to your Mac.",
       },
       {
         title: "Typed at the Mac cursor",
@@ -298,8 +301,8 @@ const zh: Dictionary = {
       },
       {
         title: "继续用你已经习惯的语音输入",
-        description:
-          "用 iPhone 上已有的语音输入听写，包括系统自带的。Lob 只把转好的文字发到你的 Mac。",
+        description: "用 iPhone 上已有的语音输入听写，包括系统自带的。",
+        descriptionEmphasis: "Lob 只把转好的文字发到你的 Mac。",
       },
       {
         title: "输入到 Mac 的光标处",

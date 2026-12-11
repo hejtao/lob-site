@@ -3,7 +3,8 @@
 import { Icon } from "astro-icon/components";
 import { getLocale, useTranslations } from "@/i18n";
 
-const t = useTranslations(getLocale(Astro.url.pathname));
+const locale = getLocale(Astro.url.pathname);
+const t = useTranslations(locale);
 const icons = [
   "bx:bxs-microphone",
   "bx:bxs-user-voice",
@@ -49,7 +50,19 @@ const features = t.features.items.map((item, index) => ({
               )
             }
           </h3>
-          <p class="text-slate-500 mt-2 leading-relaxed">{item.description}</p>
+          <p class="text-slate-500 mt-2 leading-relaxed">
+            {item.description}
+            {
+              item.descriptionEmphasis && (
+                <>
+                  {locale === "zh" ? null : " "}
+                  <mark class="rounded-sm bg-[#ffc147]/40 px-0.5 font-semibold text-black">
+                    {item.descriptionEmphasis}
+                  </mark>
+                </>
+              )
+            }
+          </p>
           {
             item.commands && (
               <ul class="mt-2 list-disc space-y-1 pl-4 text-slate-500 leading-relaxed">
