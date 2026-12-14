@@ -118,8 +118,13 @@ const en: Dictionary = {
       {
         title: "Keep the voice input you already use",
         description:
-          "Dictate with the voice input already on your iPhone, including the built-in one.",
-        descriptionEmphasis: "Lob only sends that text to your Mac.",
+          "Dictate with the system keyboard on your iPhone, the same voice input you already know.",
+        descriptionEmphasis: "Lob still only forwards finished text to your Mac.",
+      },
+      {
+        title: "In-app Dictation",
+        description:
+          "Or tap the mic in the composition field. Lob uses the microphone, turns speech into text on the device, and puts it in the box—ready for Send.",
       },
       {
         title: "Typed at the Mac cursor",
@@ -178,8 +183,8 @@ const en: Dictionary = {
   privacy: {
     title: "Privacy",
     description:
-      "How the Lob iPhone app and Mac app handle the text you send, Bluetooth, the camera, Accessibility, shortcuts, and purchases.",
-    updated: "Updated November 24, 2026",
+      "How the Lob iPhone app and Mac app handle the text you send, Bluetooth, the camera, the microphone, Accessibility, shortcuts, and purchases.",
+    updated: "Updated December 14, 2026",
     intro:
       "Lob is an iPhone app and a Mac menu bar app. Text you enter on the iPhone goes over Bluetooth to your Mac and is typed at the cursor. Lob has no accounts. The developer does not receive that text.",
     sections: [
@@ -189,7 +194,7 @@ const en: Dictionary = {
           {
             kind: "ul",
             items: [
-              "The iPhone app sends the text in the box. Dictation uses the voice input already on your iPhone. Lob does not request the microphone, and it receives the finished text only.",
+              "The iPhone app sends the text in the box. You can dictate with the system keyboard voice input already on your iPhone, or use In-app Dictation: tap the mic in the field so Lob can use the microphone and turn speech into text on the device. Either way, Lob sends finished text over Bluetooth—it does not upload your speech or text to the developer.",
               "The text travels over Bluetooth to the Mac you paired by scanning its code.",
               "The Mac app types it into the field that has focus. It holds the text in memory only while typing, and does not write it to a file.",
             ],
@@ -204,6 +209,7 @@ const en: Dictionary = {
             items: [
               "Bluetooth is used to connect to your Mac and send text.",
               "The camera is used only to scan the pairing code on your Mac. Lob keeps the code so it can reconnect, and does not keep the picture.",
+              "The microphone is used for In-app Dictation into the composition field. Speech is turned into text on the device; Lob does not keep the recording.",
               "Shortcuts you create, and the setting for pressing Return on the Mac, stay on this iPhone.",
               "Forgetting the Mac deletes the saved pairing code.",
               "When the iPhone connects, it proves to the Mac that it is the Lob app, using Apple App Attest. The private key stays on the iPhone. Apple issues the first proof for a Mac, and that request does not include your text. The Mac keeps the matching public key on that Mac and uses it to recognize this phone later.",
@@ -301,8 +307,13 @@ const zh: Dictionary = {
       },
       {
         title: "继续用你已经习惯的语音输入",
-        description: "用 iPhone 上已有的语音输入听写，包括系统自带的。",
-        descriptionEmphasis: "Lob 只把转好的文字发到你的 Mac。",
+        description: "用 iPhone 系统键盘听写，继续用你已经习惯的语音输入。",
+        descriptionEmphasis: "Lob 仍然只把转好的文字发到你的 Mac。",
+      },
+      {
+        title: "应用内听写",
+        description:
+          "也可以点输入框里的麦克风。Lob 使用麦克风，在设备上把语音转成文字并写入输入框，再点 Send 即可。",
       },
       {
         title: "输入到 Mac 的光标处",
@@ -354,8 +365,8 @@ const zh: Dictionary = {
   privacy: {
     title: "隐私",
     description:
-      "Lob 的 iPhone App 和 Mac App 如何处理你发送的文字、蓝牙、相机、辅助功能、快捷指令和购买。",
-    updated: "更新于 2026 年 11 月 24 日",
+      "Lob 的 iPhone App 和 Mac App 如何处理你发送的文字、蓝牙、相机、麦克风、辅助功能、快捷指令和购买。",
+    updated: "更新于 2026 年 12 月 14 日",
     intro:
       "Lob 是一个 iPhone App 和一个 Mac 菜单栏 App。你在 iPhone 上输入的文字会通过蓝牙发到 Mac，并在光标处输入。Lob 没有账号。开发者收不到这些文字。",
     sections: [
@@ -365,7 +376,7 @@ const zh: Dictionary = {
           {
             kind: "ul",
             items: [
-              "iPhone App 发送输入框里的文字。听写使用 iPhone 上已有的语音输入。Lob 不申请麦克风权限，只接收已经转好的文字。",
+              "iPhone App 发送输入框里的文字。你可以用 iPhone 系统键盘已有的语音输入听写，也可以用应用内听写：点输入框里的麦克风，由 Lob 使用麦克风并在设备上把语音转成文字。无论哪种方式，Lob 都只通过蓝牙发送转好的文字——不会把你的语音或文字上传给开发者。",
               "文字通过蓝牙传到你扫码配对的那台 Mac。",
               "Mac App 把文字输入到当前聚焦的输入框。文字只在输入过程中留在内存里，不会写入文件。",
             ],
@@ -380,6 +391,7 @@ const zh: Dictionary = {
             items: [
               "蓝牙用来连接你的 Mac 并发送文字。",
               "相机只用来扫描 Mac 上的配对码。Lob 会留下这个码，以便重新连接，不会保留照片。",
+              "麦克风用于向输入框做应用内听写。语音在设备上转成文字；Lob 不保留录音。",
               "你创建的快捷指令，以及是否在 Mac 上按回车，都保存在这台 iPhone 上。",
               "忘记这台 Mac 时，已保存的配对码会被删除。",
               "iPhone 连接时，会用 Apple App Attest 向 Mac 证明自己是 Lob。私钥留在 iPhone 上。Apple 会为某台 Mac 签发第一次证明，这次请求不含你的文字。Mac 把对应的公钥留在这台 Mac 上，之后用来认出这台手机。",
