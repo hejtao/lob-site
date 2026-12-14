@@ -116,10 +116,9 @@ const en: Dictionary = {
           "The iPhone you already have is the microphone. No need to buy another one for your Mac.",
       },
       {
-        title: "Keep the voice input you already use",
+        title: "Keep the AI keyboards you already use",
         description:
-          "Dictate with the system keyboard on your iPhone, the same voice input you already know.",
-        descriptionEmphasis: "Lob still only forwards finished text to your Mac.",
+          "Type or dictate with the third-party AI keyboards already on your iPhone.",
       },
       {
         title: "In-app Dictation",
@@ -306,9 +305,8 @@ const zh: Dictionary = {
         description: "手里这台 iPhone 就是麦克风，不用再为 Mac 另买一只。",
       },
       {
-        title: "继续用你已经习惯的语音输入",
-        description: "用 iPhone 系统键盘听写，继续用你已经习惯的语音输入。",
-        descriptionEmphasis: "Lob 仍然只把转好的文字发到你的 Mac。",
+        title: "继续用你已经习惯的输入法",
+        description: "继续用 iPhone 上已有的第三方 AI 输入法打字或听写。",
       },
       {
         title: "应用内听写",
