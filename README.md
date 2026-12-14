@@ -90,7 +90,7 @@ iOS and Mac download URLs live in `src/components/download.astro`. The QR code i
 
 The iOS URL is still a placeholder: `https://apps.apple.com`. Replace it with the real App Store link, then rebuild.
 
-The Mac installer is `public/downloads/Lob-1.0.3-macOS-universal.zip`, and the download button points to that file.
+The Mac installer is `public/downloads/Lob-1.0.4-macOS-universal.zip`, and the download button points to that file.
 
 ## Deploy
 
