@@ -246,7 +246,7 @@ const en: Dictionary = {
             items: [
               "Lob does not track you across apps or websites. The iPhone app's privacy report lists no tracking and no collected data types.",
               "There is no analytics or advertising SDK.",
-              "Lob does not collect contacts, location, photos, or the contents of other apps.",
+              "Lob does not collect contacts, location, photos, speech recordings, or the contents of other apps.",
             ],
           },
         ],
@@ -427,7 +427,7 @@ const zh: Dictionary = {
             items: [
               "Lob 不会跨 App 或网站跟踪你。iPhone App 的隐私报告里没有跟踪，也没有列出收集的数据类型。",
               "没有分析和广告 SDK。",
-              "Lob 不收集通讯录、位置、照片，也不收集其他 App 里的内容。",
+              "Lob 不收集通讯录、位置、照片、语音录音，也不收集其他 App 里的内容。",
             ],
           },
         ],
