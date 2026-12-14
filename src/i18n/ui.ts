@@ -116,14 +116,14 @@ const en: Dictionary = {
           "The iPhone you already have is the microphone. No need to buy another one for your Mac.",
       },
       {
+        title: "In-app Dictation",
+        description:
+          "Tap the mic in the composition field. Lob uses the microphone, turns speech into text on the device, and puts it in the box—ready for Send.",
+      },
+      {
         title: "Keep the AI keyboards you already use",
         description:
           "Type or dictate with the third-party AI keyboards already on your iPhone.",
-      },
-      {
-        title: "In-app Dictation",
-        description:
-          "Or tap the mic in the composition field. Lob uses the microphone, turns speech into text on the device, and puts it in the box—ready for Send.",
       },
       {
         title: "Typed at the Mac cursor",
@@ -305,13 +305,13 @@ const zh: Dictionary = {
         description: "手里这台 iPhone 就是麦克风，不用再为 Mac 另买一只。",
       },
       {
-        title: "继续用你已经习惯的输入法",
-        description: "继续用 iPhone 上已有的第三方 AI 输入法打字或听写。",
-      },
-      {
         title: "应用内听写",
         description:
-          "也可以点输入框里的麦克风。Lob 使用麦克风，在设备上把语音转成文字并写入输入框，再点 Send 即可。",
+          "点输入框里的麦克风。Lob 使用麦克风，在设备上把语音转成文字并写入输入框，再点 Send 即可。",
+      },
+      {
+        title: "继续用你已经习惯的输入法",
+        description: "继续用 iPhone 上已有的第三方 AI 输入法打字或听写。",
       },
       {
         title: "输入到 Mac 的光标处",
