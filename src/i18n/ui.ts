@@ -193,7 +193,7 @@ const en: Dictionary = {
           {
             kind: "ul",
             items: [
-              "The iPhone app sends the text in the box. You can dictate with the system keyboard voice input already on your iPhone, or use In-app Dictation: tap the mic in the field so Lob can use the microphone and turn speech into text on the device. Either way, Lob sends finished text over Bluetooth—it does not upload your speech or text to the developer.",
+              "The iPhone app sends the text in the box—whether you typed or dictated with a keyboard you already use (including third-party AI keyboards), or used In-app Dictation: tap the mic in the field so Lob can use the microphone and turn speech into text on the device. Either way, Lob sends finished text over Bluetooth—it does not upload your speech or text to the developer.",
               "The text travels over Bluetooth to the Mac you paired by scanning its code.",
               "The Mac app types it into the field that has focus. It holds the text in memory only while typing, and does not write it to a file.",
             ],
@@ -374,7 +374,7 @@ const zh: Dictionary = {
           {
             kind: "ul",
             items: [
-              "iPhone App 发送输入框里的文字。你可以用 iPhone 系统键盘已有的语音输入听写，也可以用应用内听写：点输入框里的麦克风，由 Lob 使用麦克风并在设备上把语音转成文字。无论哪种方式，Lob 都只通过蓝牙发送转好的文字——不会把你的语音或文字上传给开发者。",
+              "iPhone App 发送输入框里的文字——无论你用已有的键盘（包括第三方 AI 输入法）打字或听写，还是用应用内听写：点输入框里的麦克风，由 Lob 使用麦克风并在设备上把语音转成文字。无论哪种方式，Lob 都只通过蓝牙发送转好的文字——不会把你的语音或文字上传给开发者。",
               "文字通过蓝牙传到你扫码配对的那台 Mac。",
               "Mac App 把文字输入到当前聚焦的输入框。文字只在输入过程中留在内存里，不会写入文件。",
             ],
