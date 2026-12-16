@@ -52,3 +52,13 @@
     U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
     U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
+
+/* Mark-only subset (L/o/b) for the App Icon. Not part of --font-sans. */
+@font-face {
+  font-family: "Cherry Bomb One";
+  font-style: normal;
+  font-display: optional;
+  font-weight: 400;
+  src: url("../assets/fonts/cherry-bomb-one-lob.woff2") format("woff2");
+  unicode-range: U+004C, U+0062, U+006F;
+}

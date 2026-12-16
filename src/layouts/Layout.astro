@@ -5,6 +5,7 @@ import favicon from "@/assets/icon.webp";
 import { getLocale, htmlLang, isLocalizedPath, localePath, useTranslations } from "@/i18n";
 import bricolageLatin from "@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2?url";
 import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import cherryBombLob from "@/assets/fonts/cherry-bomb-one-lob.woff2?url";
 import "../styles/fonts.css";
 import "../styles/global.css";
 
@@ -49,6 +50,14 @@ const preloadDisplayFont = locale !== "zh";
       as="font"
       type="font/woff2"
       href={interLatin}
+      crossorigin
+    />
+    {/* App Icon mark font: preload on EN and ZH. */}
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href={cherryBombLob}
       crossorigin
     />
     {/* Homepage injects mobile hero preloads after fonts. */}

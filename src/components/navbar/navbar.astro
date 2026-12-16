@@ -1,10 +1,10 @@
 ---
+import AppIcon from "@/components/app-icon.astro";
 import Container from "@/components/container.astro";
 import LanguageSwitch from "@/components/language-switch.astro";
 import Link from "@/components/ui/link.astro";
 import { getLocale, localeHash, localePath, useTranslations } from "@/i18n";
 import { Astronav, MenuItems, MenuIcon } from "astro-navbar";
-import logoMark from "@/assets/icon.webp";
 
 const locale = getLocale(Astro.url.pathname);
 const t = useTranslations(locale);
@@ -22,13 +22,7 @@ const menuitems = [
     <Astronav>
       <div class="flex w-full lg:w-auto items-center justify-between">
         <a href={home} class="flex items-center gap-2">
-          <img
-            src={logoMark.src}
-            width={logoMark.width}
-            height={logoMark.height}
-            alt=""
-            class="h-12 w-12 rounded-[22.37%] object-cover"
-          />
+          <AppIcon />
           <span class="flex flex-col leading-tight">
             <span class="font-sans text-lg font-bold tracking-tight text-black">Lob</span>
             <span class="text-xs font-normal not-italic text-slate-500">{t.nav.tagline}</span>
