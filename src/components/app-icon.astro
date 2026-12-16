@@ -1,7 +1,7 @@
 ---
 /**
  * App Icon — square yellow plate with Cherry Bomb "Lob".
- * Blink animation is out of scope for this component's initial slice.
+ * o/b counters blink together via CSS scaleY (3s → blink → 6s → blink loop).
  */
 ---
 
@@ -10,14 +10,81 @@
   class="inline-flex h-12 w-12 shrink-0 overflow-hidden rounded-[22.37%] bg-[#FFC147]"
   aria-hidden="true"
 >
+  {/*
+    Glyph x origins from Cherry Bomb advances at font-size 20 in a 48×48 viewBox,
+    wordmark centered at x=24 (no kerning applied).
+  */}
   <svg viewBox="0 0 48 48" class="h-full w-full" xmlns="http://www.w3.org/2000/svg">
     <text
-      x="24"
+      x="6.59"
       y="24"
-      text-anchor="middle"
+      text-anchor="start"
       dominant-baseline="central"
       fill="#000000"
       font-family="Cherry Bomb One, sans-serif"
-      font-size="20">Lob</text>
+      font-size="20">L</text>
+    <text
+      data-app-icon-counter
+      class="app-icon__counter"
+      x="18.89"
+      y="24"
+      text-anchor="start"
+      dominant-baseline="central"
+      fill="#000000"
+      font-family="Cherry Bomb One, sans-serif"
+      font-size="20">o</text>
+    <text
+      data-app-icon-counter
+      class="app-icon__counter"
+      x="29.91"
+      y="24"
+      text-anchor="start"
+      dominant-baseline="central"
+      fill="#000000"
+      font-family="Cherry Bomb One, sans-serif"
+      font-size="20">b</text>
   </svg>
 </span>
+
+<style>
+  /*
+    Loop: open 3s → close 0.15s → open 0.15s → open 6s → close 0.15s → open 0.15s
+    = 9.6s. First blink after 3s; then alternate 6s ↔ 3s open gaps.
+  */
+  .app-icon__counter {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: app-icon-blink 9.6s infinite;
+  }
+
+  @keyframes app-icon-blink {
+    0%,
+    31.25% {
+      transform: scaleY(1);
+      animation-timing-function: ease-in;
+    }
+    32.8125% {
+      transform: scaleY(0.12);
+      animation-timing-function: ease-out;
+    }
+    34.375%,
+    96.875% {
+      transform: scaleY(1);
+      animation-timing-function: ease-in;
+    }
+    98.4375% {
+      transform: scaleY(0.12);
+      animation-timing-function: ease-out;
+    }
+    100% {
+      transform: scaleY(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-icon__counter {
+      animation: none;
+      transform: scaleY(1);
+    }
+  }
+</style>
