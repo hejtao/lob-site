@@ -12,7 +12,8 @@
     "start": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "check:app-icon": "node scripts/check-app-icon.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.0.2",

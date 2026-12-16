@@ -1,0 +1,88 @@
+---
+/**
+ * App Icon — square yellow plate with Cherry Bomb "Lob".
+ * Letters flip in order (L → o → b), one every 0.4s, via CSS rotateY (horizontal).
+ * Each flip finishes in 0.8s.
+ */
+const glyphAttrs = {
+  y: "24",
+  "text-anchor": "start",
+  "dominant-baseline": "central",
+  fill: "#000000",
+  "font-family": "Cherry Bomb One, sans-serif",
+  "font-size": "20",
+};
+
+const glyphs = [
+  { char: "L", x: "6.59", delay: "0s" },
+  { char: "o", x: "18.89", delay: "0.4s" },
+  { char: "b", x: "29.91", delay: "0.8s" },
+];
+---
+
+<span
+  data-app-icon
+  class="inline-flex h-12 w-12 shrink-0 overflow-hidden rounded-[22.37%] bg-[#FFC147]"
+  aria-hidden="true"
+>
+  {/*
+    Glyph x origins from Cherry Bomb advances at font-size 20 in a 48×48 viewBox,
+    lettering/mark centered at x=24 (no kerning applied).
+  */}
+  <svg
+    viewBox="0 0 48 48"
+    class="app-icon__svg h-full w-full"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    {
+      glyphs.map(({ char, x, delay }) => (
+        <g
+          class="app-icon__glyph"
+          data-app-icon-glyph
+          style={`animation-delay: ${delay}`}
+        >
+          <text {...glyphAttrs} x={x}>
+            {char}
+          </text>
+        </g>
+      ))
+    }
+  </svg>
+</span>
+
+<style>
+  .app-icon__svg {
+    perspective: 120px;
+  }
+
+  /*
+    8s cycle: L flips at 0s, o at 0.4s, b at 0.8s, then idle until repeat.
+    Each flip finishes in 0.8s (10% of 8s).
+  */
+  .app-icon__glyph {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform-style: preserve-3d;
+    animation: app-icon-flip 8s infinite;
+  }
+
+  @keyframes app-icon-flip {
+    0% {
+      transform: rotateY(0deg);
+      animation-timing-function: ease-in-out;
+    }
+    10% {
+      transform: rotateY(360deg);
+    }
+    100% {
+      transform: rotateY(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-icon__glyph {
+      animation: none;
+      transform: none;
+    }
+  }
+</style>
