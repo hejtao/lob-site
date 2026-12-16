@@ -54,6 +54,7 @@ export type Dictionary = {
     iosScanLine1: string;
     iosScanLine2: string;
     appStore: string;
+    iosComingSoon: string;
     macHint: string;
     macButton: string;
     privacy: string;
@@ -156,6 +157,7 @@ const en: Dictionary = {
     iosScanLine1: "Scan with your iPhone",
     iosScanLine2: "to install Lob",
     appStore: "Download on the App Store",
+    iosComingSoon: "App under review",
     macHint: "Install it on your Mac and leave it running in the menu bar.",
     macButton: "Download for Mac",
     privacy: "Privacy",
@@ -325,6 +327,7 @@ const zh: Dictionary = {
     iosScanLine1: "用 iPhone 扫码",
     iosScanLine2: "安装 Lob",
     appStore: "在 App Store 下载",
+    iosComingSoon: "App 还在审核当中",
     macHint: "装到 Mac 上，让它在菜单栏里保持运行。",
     macButton: "下载 Mac 版",
     privacy: "隐私",

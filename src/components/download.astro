@@ -9,10 +9,11 @@ import { getLocale, localePath, useTranslations } from "@/i18n";
 
 const locale = getLocale(Astro.url.pathname);
 const t = useTranslations(locale);
-const iosDownloadUrl = "https://apps.apple.com";
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const macDownloadUrl = `${base}/downloads/Lob-1.0.9-macOS-universal.zip`;
-const qrSvg = await QRCode.toString(iosDownloadUrl, {
+/** Visual placeholder only — iOS download is not live yet. */
+const iosQrPlaceholder = "https://apps.apple.com";
+const qrSvg = await QRCode.toString(iosQrPlaceholder, {
   type: "svg",
   margin: 0,
   color: { dark: "#111111", light: "#ffffff" },
@@ -67,7 +68,11 @@ const year = new Date().getFullYear();
     </p>
   </div>
   <div class="relative z-20 mt-12 grid items-start gap-8 sm:grid-cols-2 max-w-3xl mx-auto">
-    <div class="mx-auto flex w-full max-w-[300px] flex-col rounded-[22px] bg-white px-4 pb-4 pt-6 text-black">
+    <div class="relative mx-auto flex w-full max-w-[300px] flex-col rounded-[22px] bg-white px-4 pb-4 pt-6 text-black">
+      <span
+        class="pointer-events-none absolute top-3 right-3 z-30 rounded border border-red-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none tracking-wide text-red-600">
+        {t.download.iosComingSoon}
+      </span>
       <div class="relative z-20 flex items-center justify-center gap-2.5">
         <Icon name="simple-icons:apple" class="h-[22px] w-[22px]" />
         <span class="text-[22px] font-semibold leading-none tracking-tight">iOS</span>
@@ -77,16 +82,17 @@ const year = new Date().getFullYear();
           {t.download.iosScanLine1}<br />{t.download.iosScanLine2}
         </p>
         <div
-          class="mx-auto mt-4 w-40 [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
+          class="pointer-events-none mx-auto mt-4 w-40 select-none [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
+          aria-hidden="true"
           set:html={qrSvg}
         />
       </div>
-      <a
-        href={iosDownloadUrl}
-        class="relative z-20 mt-4 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#171719] text-[15px] font-medium text-white transition hover:bg-black">
+      <span
+        class="relative z-20 mt-4 inline-flex h-11 cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-[#171719] text-[15px] font-medium text-white"
+        aria-disabled="true">
         {t.download.appStore}
         <svg
-          class="h-3.5 w-3.5"
+          class="h-3.5 w-3.5 opacity-40"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -95,7 +101,7 @@ const year = new Date().getFullYear();
           <path d="M7 17 17 7" stroke-linecap="round"></path>
           <path d="M9 7h8v8" stroke-linecap="round" stroke-linejoin="round"></path>
         </svg>
-      </a>
+      </span>
     </div>
     <div class="mx-auto flex w-full max-w-[300px] flex-col rounded-[22px] bg-white px-4 pb-4 pt-6 text-black">
       <div class="relative z-20 flex items-center justify-center gap-2.5">

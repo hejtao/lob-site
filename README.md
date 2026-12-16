@@ -33,7 +33,7 @@ The homepage has three sections:
 
 - Hero: product intro and main image
 - Features: feature descriptions
-- Download: iOS QR code, Mac download button, and copyright
+- Download: iOS App Store (under review, not clickable), Mac download button, and copyright
 
 Features and Download in the header jump to `#features` and `#download`.
 
@@ -85,9 +85,7 @@ ffmpeg -ss 0.1 -i src/assets/lob-720.mp4 -frames:v 1 \
 
 ## Download URLs
 
-iOS and Mac download URLs live in `src/components/download.astro`. The QR code is generated at build time from the iOS URL.
-
-The iOS URL is still a placeholder: `https://apps.apple.com`. Replace it with the real App Store link, then rebuild.
+iOS keeps the original QR + App Store button look, with a red “App under review” badge on the card; the control is not a link (`cursor-not-allowed`). Mac download URL lives in `src/components/download.astro`.
 
 The Mac installer is `public/downloads/Lob-1.0.9-macOS-universal.zip`, and the download button points to that file.
 
