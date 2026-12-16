@@ -29,7 +29,6 @@ export type Dictionary = {
   };
   nav: {
     tagline: string;
-    about: string;
     features: string;
     download: string;
     language: string;
@@ -41,10 +40,6 @@ export type Dictionary = {
     loading: string;
     fullscreen: string;
     exitFullscreen: string;
-  };
-  about: {
-    title: string;
-    paragraphs: string[];
   };
   features: {
     title: string;
@@ -82,33 +77,26 @@ const en: Dictionary = {
   meta: {
     title: "Lob — Speak on your iPhone. Talk to any AI app on your Mac.",
     description:
-      "Use the voice input already on your iPhone. Lob types what you say into the AI app open on your Mac, right where the cursor is.",
+      "Use In-app Dictation, or a keyboard. Lob types what you enter into the AI app open on your Mac, right where the cursor is.",
   },
   nav: {
     tagline: "Talk to your Mac easily",
-    about: "About",
     features: "Features",
     download: "Download",
     language: "Language",
   },
   hero: {
     lines: ["Speak on your iPhone. ", "Talk to any AI app on your Mac."],
-    body: "Use the voice input already on your iPhone. Lob types what you say into the AI app open on your Mac, right where the cursor is.",
+    body: "Use In-app Dictation, or a keyboard. Lob types what you enter into the AI app open on your Mac, right where the cursor is.",
     videoLabel: "Speaking on an iPhone to an AI app on a Mac",
     loading: "Loading video",
     fullscreen: "Play fullscreen",
     exitFullscreen: "Exit fullscreen",
   },
-  about: {
-    title: "About",
-    paragraphs: [
-      "Lob is two apps, one on your iPhone and one in the Mac menu bar. Speak with the voice input already on your phone. The Mac app types those words into the AI app that has focus, right at the cursor.",
-      "Install Lob on both devices. Leave the Mac app running, click into the field you want to talk to, and speak on the iPhone. After setup, the two devices stay connected over Bluetooth, so the cable can come out.",
-    ],
-  },
   features: {
     title: "Features",
-    intro: "Use the voice input on your iPhone to talk to any AI app on your Mac.",
+    intro:
+      "Lob is an iPhone app and a Mac menu bar app. Dictate or type on your iPhone, and talk to any AI app on your Mac.",
     items: [
       {
         title: "Your iPhone is the microphone",
@@ -118,17 +106,12 @@ const en: Dictionary = {
       {
         title: "In-app Dictation",
         description:
-          "Tap the mic in the composition field. Lob uses the microphone, turns speech into text on the device, and puts it in the box—ready for Send.",
+          "Tap the mic in the composition field, or use the Mac global hotkey while connected—the same key starts and stops. Lob turns speech into text on the device and puts it in the box—ready for Send.",
       },
       {
-        title: "Keep the AI keyboards you already use",
+        title: "Keep the keyboards you already use",
         description:
-          "Type or dictate with the third-party AI keyboards already on your iPhone.",
-      },
-      {
-        title: "Typed at the Mac cursor",
-        description:
-          "Lob types into the field that's focused on your Mac, just like a keyboard. Stay in the AI app you already have open.",
+          "Type or dictate with a keyboard—especially a third-party AI keyboard.",
       },
       {
         title: "No copy, AirDrop, or Notes",
@@ -143,7 +126,7 @@ const en: Dictionary = {
       {
         title: "Press Return on Mac",
         description:
-          "Turn it on, and the Mac presses Return after the text is in the field. A terminal submits the line instead of starting a new one.",
+          "Turn it on to submit automatically: after the text lands, the Mac presses Return. Chats and prompts that send on Return go out on their own.",
       },
       {
         title: "Text Shortcuts",
@@ -272,33 +255,26 @@ const zh: Dictionary = {
   meta: {
     title: "Lob — 在 iPhone 上说话，跟 Mac 上的任意 AI 应用对话。",
     description:
-      "用 iPhone 上已有的语音输入。Lob 会把你说的话输入到 Mac 上正在打开的 AI 应用里，就在光标所在的位置。",
+      "用应用内听写，或输入法。Lob 会把文字输入到 Mac 上正在打开的 AI 应用里，就在光标所在的位置。",
   },
   nav: {
     tagline: "轻松跟 Mac 说话",
-    about: "关于",
     features: "功能",
     download: "下载",
     language: "语言",
   },
   hero: {
     lines: ["在 iPhone 上说话，", "跟 Mac 上的任意 AI 应用对话。"],
-    body: "用 iPhone 上已有的语音输入。Lob 会把你说的话输入到 Mac 上正在打开的 AI 应用里，就在光标所在的位置。",
+    body: "用应用内听写，或输入法。Lob 会把文字输入到 Mac 上正在打开的 AI 应用里，就在光标所在的位置。",
     videoLabel: "在 iPhone 上说话，内容进入 Mac 上的 AI 应用",
     loading: "视频加载中",
     fullscreen: "全屏播放",
     exitFullscreen: "退出全屏",
   },
-  about: {
-    title: "关于",
-    paragraphs: [
-      "Lob 是两个 App：一个在 iPhone 上，一个在 Mac 菜单栏里。用手机上已有的语音输入说话，Mac 端会把这些文字打进当前聚焦的 AI 应用，就在光标处。",
-      "两台设备都装上 Lob。让 Mac 端保持运行，点进你想对话的输入框，然后在 iPhone 上说话。设置完成后，两台设备通过蓝牙保持连接，线可以拔掉。",
-    ],
-  },
   features: {
     title: "功能",
-    intro: "用 iPhone 上的语音输入，跟 Mac 上的任意 AI 应用对话。",
+    intro:
+      "Lob 是一个 iPhone App 和一个 Mac 菜单栏 App。在 iPhone 上听写或打字，跟 Mac 上的任意 AI 应用对话。",
     items: [
       {
         title: "你的 iPhone 就是麦克风",
@@ -307,16 +283,11 @@ const zh: Dictionary = {
       {
         title: "应用内听写",
         description:
-          "点输入框里的麦克风。Lob 使用麦克风，在设备上把语音转成文字并写入输入框，再点 Send 即可。",
+          "点输入框里的麦克风，或在已连接时按 Mac 全局快捷键——同一快捷键开始或停止。Lob 在设备上把语音转成文字并写入输入框，再点 Send 即可。",
       },
       {
         title: "继续用你已经习惯的输入法",
-        description: "继续用 iPhone 上已有的第三方 AI 输入法打字或听写。",
-      },
-      {
-        title: "输入到 Mac 的光标处",
-        description:
-          "Lob 像键盘一样，把文字打进 Mac 上当前聚焦的输入框。不用离开已经打开的 AI 应用。",
+        description: "继续用输入法打字或听写——特别是第三方 AI 输入法。",
       },
       {
         title: "不用复制、隔空投送或备忘录",
@@ -330,7 +301,7 @@ const zh: Dictionary = {
       {
         title: "在 Mac 上按回车",
         description:
-          "打开这个选项后，文字进入输入框，Mac 会接着按一次回车。在终端里，这是提交当前这一行，而不是另起一行。",
+          "打开后可自动提交：文字进入输入框，Mac 会按回车。聊天或提示框若用回车发送，会直接发出。",
       },
       {
         title: "文本快捷指令",

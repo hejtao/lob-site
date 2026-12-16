@@ -29,14 +29,13 @@ The dev server runs at [http://localhost:4321](http://localhost:4321).
 
 ## Pages
 
-The homepage has four sections:
+The homepage has three sections:
 
 - Hero: product intro and main image
-- About: product description
-- Features: six feature descriptions
+- Features: feature descriptions
 - Download: iOS QR code, Mac download button, and copyright
 
-About, Features, and Download in the header jump to `#about`, `#features`, and `#download`.
+Features and Download in the header jump to `#features` and `#download`.
 
 ## Hero media
 
