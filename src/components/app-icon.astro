@@ -1,7 +1,8 @@
 ---
 /**
  * App Icon — square yellow plate with Cherry Bomb "Lob".
- * o/b counters blink together via CSS scaleY (3s → blink → 6s → blink loop).
+ * Letters flip in order (L → o → b), one every 0.4s, via CSS rotateY (horizontal).
+ * Each flip finishes in 0.8s.
  */
 const glyphAttrs = {
   y: "24",
@@ -13,9 +14,9 @@ const glyphAttrs = {
 };
 
 const glyphs = [
-  { char: "L", x: "6.59" },
-  { char: "o", x: "18.89", counter: true },
-  { char: "b", x: "29.91", counter: true },
+  { char: "L", x: "6.59", delay: "0s" },
+  { char: "o", x: "18.89", delay: "0.4s" },
+  { char: "b", x: "29.91", delay: "0.8s" },
 ];
 ---
 
@@ -28,71 +29,60 @@ const glyphs = [
     Glyph x origins from Cherry Bomb advances at font-size 20 in a 48×48 viewBox,
     lettering/mark centered at x=24 (no kerning applied).
   */}
-  <svg viewBox="0 0 48 48" class="h-full w-full" xmlns="http://www.w3.org/2000/svg">
+  <svg
+    viewBox="0 0 48 48"
+    class="app-icon__svg h-full w-full"
+    xmlns="http://www.w3.org/2000/svg"
+  >
     {
-      glyphs.map(({ char, x, counter }) => (
-        <text
-          {...glyphAttrs}
-          {...(counter
-            ? { "data-app-icon-counter": true, class: "app-icon__counter" }
-            : {})}
-          x={x}
+      glyphs.map(({ char, x, delay }) => (
+        <g
+          class="app-icon__glyph"
+          data-app-icon-glyph
+          style={`animation-delay: ${delay}`}
         >
-          {char}
-        </text>
+          <text {...glyphAttrs} x={x}>
+            {char}
+          </text>
+        </g>
       ))
     }
   </svg>
 </span>
 
 <style>
-  /*
-    Loop: open 3s → close 0.15s → open 0.15s → open 6s → close 0.15s → open 0.15s
-    = 9.6s. First blink after 3s; then alternate 6s ↔ 3s open gaps.
-  */
-  .app-icon__counter {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: app-icon-blink 9.6s infinite;
+  .app-icon__svg {
+    perspective: 120px;
   }
 
   /*
-    Percent of 9.6s → wall time:
-      31.25%  = 3.0s   (end of first open)
-      32.8125%= 3.15s  (close done, 0.15s)
-      34.375% = 3.3s   (reopen done, 0.15s)
-      96.875% = 9.3s   (end of 6s open)
-      98.4375%= 9.45s  (close done, 0.15s)
-     100%    = 9.6s   (reopen done, 0.15s)
+    8s cycle: L flips at 0s, o at 0.4s, b at 0.8s, then idle until repeat.
+    Each flip finishes in 0.8s (10% of 8s).
   */
-  @keyframes app-icon-blink {
-    0%,
-    31.25% {
-      transform: scaleY(1);
-      animation-timing-function: ease-in;
+  .app-icon__glyph {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform-style: preserve-3d;
+    animation: app-icon-flip 8s infinite;
+  }
+
+  @keyframes app-icon-flip {
+    0% {
+      transform: rotateY(0deg);
+      animation-timing-function: ease-in-out;
     }
-    32.8125% {
-      transform: scaleY(0.12);
-      animation-timing-function: ease-out;
-    }
-    34.375%,
-    96.875% {
-      transform: scaleY(1);
-      animation-timing-function: ease-in;
-    }
-    98.4375% {
-      transform: scaleY(0.12);
-      animation-timing-function: ease-out;
+    10% {
+      transform: rotateY(360deg);
     }
     100% {
-      transform: scaleY(1);
+      transform: rotateY(360deg);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .app-icon__counter {
+    .app-icon__glyph {
       animation: none;
-      transform: scaleY(1);
+      transform: none;
     }
   }
 </style>

@@ -1,6 +1,6 @@
 /**
  * Seam check: App Icon component external behavior (vector mark in navbar;
- * blink + reduced-motion contract). Run after `yarn build`.
+ * sequential letter flip + reduced-motion contract). Run after `yarn build`.
  */
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -43,24 +43,24 @@ function assertAppIconInPage(html, label) {
     ok(`${label}: yellow plate color present`);
   }
 
-  // Vector SVG mark glyphs L + o + b (counters may be separate <text> nodes).
+  // Vector SVG mark glyphs L + o + b.
   const hasSvgLob =
     /<svg[\s\S]*?<text[\s\S]*?>Lob<\/text>[\s\S]*?<\/svg>/i.test(html) ||
     (/<svg[\s\S]*?<\/svg>/i.test(html) &&
       /<text[\s\S]*?>L<\/text>/i.test(html) &&
-      /data-app-icon-counter[\s\S]*?>o<\/text>/i.test(html) &&
-      /data-app-icon-counter[\s\S]*?>b<\/text>/i.test(html));
+      /<text[\s\S]*?>o<\/text>/i.test(html) &&
+      /<text[\s\S]*?>b<\/text>/i.test(html));
   if (!hasSvgLob) {
     fail(`${label}: SVG Lob mark glyphs missing`);
   } else {
     ok(`${label}: SVG Lob mark glyphs present`);
   }
 
-  const counterCount = (html.match(/data-app-icon-counter/g) || []).length;
-  if (counterCount < 2) {
-    fail(`${label}: expected ≥2 data-app-icon-counter nodes, got ${counterCount}`);
+  const glyphCount = (html.match(/data-app-icon-glyph/g) || []).length;
+  if (glyphCount < 3) {
+    fail(`${label}: expected ≥3 data-app-icon-glyph nodes, got ${glyphCount}`);
   } else {
-    ok(`${label}: o/b counters marked (${counterCount})`);
+    ok(`${label}: flip glyphs marked (${glyphCount})`);
   }
 
   if (!/rounded-\[22\.37%\]/.test(html)) {
@@ -70,24 +70,29 @@ function assertAppIconInPage(html, label) {
   }
 }
 
-function assertBlinkContract(src) {
-  if (!/@keyframes\s+[\w-]*blink/i.test(src) && !/@keyframes\s+app-icon-blink/i.test(src)) {
-    fail("app-icon.astro: @keyframes blink missing");
+function assertFlipContract(src) {
+  if (!/@keyframes\s+app-icon-flip/i.test(src)) {
+    fail("app-icon.astro: @keyframes app-icon-flip missing");
   } else {
-    ok("app-icon.astro: blink @keyframes present");
+    ok("app-icon.astro: flip @keyframes present");
   }
 
-  if (!/scaleY\s*\(\s*0\.12\s*\)/i.test(src) || !/scaleY\s*\(\s*1\s*\)/i.test(src)) {
-    fail("app-icon.astro: vertical squash scaleY(0.12)/scaleY(1) missing");
+  if (!/rotateY\s*\(\s*360deg\s*\)/i.test(src)) {
+    fail("app-icon.astro: rotateY(360deg) horizontal flip missing");
   } else {
-    ok("app-icon.astro: scaleY open/closed present");
+    ok("app-icon.astro: rotateY horizontal flip present");
   }
 
-  // 3s + 0.3s blink + 6s + 0.3s blink = 9.6s loop (first open 3s, then 6s↔3s).
-  if (!/9\.6s/.test(src)) {
-    fail("app-icon.astro: 9.6s blink loop duration missing");
+  // L at 0s, o at 0.4s, b at 0.8s within an 8s cycle; flip finishes in 0.8s.
+  if (
+    !/animation:\s*app-icon-flip\s+8s/i.test(src) ||
+    !/delay:\s*"0\.4s"/i.test(src) ||
+    !/delay:\s*"0\.8s"/i.test(src) ||
+    !/(^|[^\d])10%/.test(src)
+  ) {
+    fail("app-icon.astro: 8s cycle with 0.4s delays / 0.8s flip missing");
   } else {
-    ok("app-icon.astro: 9.6s loop duration present");
+    ok("app-icon.astro: 8s round with 0.4s switch / 0.8s flip present");
   }
 
   if (
@@ -97,13 +102,13 @@ function assertBlinkContract(src) {
   ) {
     fail("app-icon.astro: prefers-reduced-motion must set animation: none");
   } else {
-    ok("app-icon.astro: reduced-motion disables blink");
+    ok("app-icon.astro: reduced-motion disables flip");
   }
 
   if (/setTimeout|setInterval|requestAnimationFrame/.test(src)) {
-    fail("app-icon.astro: JS timers not allowed for blink (pure CSS)");
+    fail("app-icon.astro: JS timers not allowed for flip (pure CSS)");
   } else {
-    ok("app-icon.astro: no JS blink timers");
+    ok("app-icon.astro: no JS flip timers");
   }
 }
 
@@ -128,7 +133,7 @@ if (!existsSync(navbarSrc)) {
 if (!existsSync(appIconSrc)) {
   fail("src/components/app-icon.astro missing");
 } else {
-  assertBlinkContract(readFileSync(appIconSrc, "utf8"));
+  assertFlipContract(readFileSync(appIconSrc, "utf8"));
 }
 
 if (process.exitCode) {
