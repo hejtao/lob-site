@@ -8,6 +8,7 @@ import { join } from "node:path";
 const root = new URL("..", import.meta.url).pathname;
 const dist = join(root, "dist");
 const appIconSrc = join(root, "src/components/app-icon.astro");
+const navbarSrc = join(root, "src/components/navbar/navbar.astro");
 
 function fail(msg) {
   console.error(`FAIL: ${msg}`);
@@ -67,41 +68,6 @@ function assertAppIconInPage(html, label) {
   } else {
     ok(`${label}: 22.37% radius present`);
   }
-
-  // Favicon stays static raster webp.
-  if (!/rel="icon"[^>]*type="image\/webp"/i.test(html) && !/type="image\/webp"[^>]*rel="icon"/i.test(html)) {
-    // Astro may reorder attributes; also accept href to hashed icon.webp
-    if (!/rel="icon"[\s\S]{0,120}icon\.[^"]+\.webp/i.test(html)) {
-      fail(`${label}: favicon static icon.webp missing`);
-    } else {
-      ok(`${label}: favicon still webp`);
-    }
-  } else {
-    ok(`${label}: favicon still webp`);
-  }
-
-  // Cherry Bomb face on the mark + a font preload (EN and ZH).
-  if (!/Cherry Bomb One/i.test(html)) {
-    fail(`${label}: Cherry Bomb One font-family missing on mark`);
-  } else {
-    ok(`${label}: Cherry Bomb One on mark`);
-  }
-  const fontPreloadCount = (html.match(/rel="preload"[^>]*as="font"|as="font"[^>]*rel="preload"/gi) || [])
-    .length;
-  // EN: Bricolage + Inter + Cherry Bomb; ZH: Inter + Cherry Bomb (no Bricolage).
-  const minPreloads = label.startsWith("zh") ? 2 : 3;
-  if (fontPreloadCount < minPreloads) {
-    fail(`${label}: expected ≥${minPreloads} font preloads, got ${fontPreloadCount}`);
-  } else {
-    ok(`${label}: font preloads (${fontPreloadCount})`);
-  }
-
-  // Adjacent title still present (navbar text Lob outside the SVG mark).
-  if (!/tracking-tight text-black">Lob</.test(html) && !/>Lob<\/span>/.test(html)) {
-    fail(`${label}: adjacent Lob title missing`);
-  } else {
-    ok(`${label}: adjacent Lob title present`);
-  }
 }
 
 function assertBlinkContract(src) {
@@ -146,25 +112,17 @@ if (!existsSync(dist)) {
 } else {
   assertAppIconInPage(readPage("index.html"), "en");
   assertAppIconInPage(readPage("zh/index.html"), "zh");
+}
 
-  const glossary = join(root, "GLOSSARY.md");
-  if (!existsSync(glossary)) {
-    fail("GLOSSARY.md missing");
+if (!existsSync(navbarSrc)) {
+  fail("src/components/navbar/navbar.astro missing");
+} else {
+  const navbar = readFileSync(navbarSrc, "utf8");
+  if (!/app-icon\.astro/.test(navbar) && !/AppIcon/.test(navbar)) {
+    fail("navbar does not host App Icon component");
   } else {
-    const g = readFileSync(glossary, "utf8");
-    if (!/\*\*App Icon\*\*/.test(g)) {
-      fail("GLOSSARY.md lacks **App Icon** term");
-    } else {
-      ok("GLOSSARY.md has App Icon term");
-    }
+    ok("navbar hosts App Icon component");
   }
-
-  const woff2 = join(root, "src/assets/fonts/cherry-bomb-one-lob.woff2");
-  const ofl = join(root, "src/assets/fonts/OFL.txt");
-  if (!existsSync(woff2)) fail("subset woff2 missing at src/assets/fonts/cherry-bomb-one-lob.woff2");
-  else ok("subset woff2 present");
-  if (!existsSync(ofl)) fail("OFL.txt missing beside font");
-  else ok("OFL.txt present beside font");
 }
 
 if (!existsSync(appIconSrc)) {

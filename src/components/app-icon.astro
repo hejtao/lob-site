@@ -3,6 +3,20 @@
  * App Icon — square yellow plate with Cherry Bomb "Lob".
  * o/b counters blink together via CSS scaleY (3s → blink → 6s → blink loop).
  */
+const glyphAttrs = {
+  y: "24",
+  "text-anchor": "start",
+  "dominant-baseline": "central",
+  fill: "#000000",
+  "font-family": "Cherry Bomb One, sans-serif",
+  "font-size": "20",
+};
+
+const glyphs = [
+  { char: "L", x: "6.59" },
+  { char: "o", x: "18.89", counter: true },
+  { char: "b", x: "29.91", counter: true },
+];
 ---
 
 <span
@@ -12,37 +26,22 @@
 >
   {/*
     Glyph x origins from Cherry Bomb advances at font-size 20 in a 48×48 viewBox,
-    wordmark centered at x=24 (no kerning applied).
+    lettering/mark centered at x=24 (no kerning applied).
   */}
   <svg viewBox="0 0 48 48" class="h-full w-full" xmlns="http://www.w3.org/2000/svg">
-    <text
-      x="6.59"
-      y="24"
-      text-anchor="start"
-      dominant-baseline="central"
-      fill="#000000"
-      font-family="Cherry Bomb One, sans-serif"
-      font-size="20">L</text>
-    <text
-      data-app-icon-counter
-      class="app-icon__counter"
-      x="18.89"
-      y="24"
-      text-anchor="start"
-      dominant-baseline="central"
-      fill="#000000"
-      font-family="Cherry Bomb One, sans-serif"
-      font-size="20">o</text>
-    <text
-      data-app-icon-counter
-      class="app-icon__counter"
-      x="29.91"
-      y="24"
-      text-anchor="start"
-      dominant-baseline="central"
-      fill="#000000"
-      font-family="Cherry Bomb One, sans-serif"
-      font-size="20">b</text>
+    {
+      glyphs.map(({ char, x, counter }) => (
+        <text
+          {...glyphAttrs}
+          {...(counter
+            ? { "data-app-icon-counter": true, class: "app-icon__counter" }
+            : {})}
+          x={x}
+        >
+          {char}
+        </text>
+      ))
+    }
   </svg>
 </span>
 
@@ -57,6 +56,15 @@
     animation: app-icon-blink 9.6s infinite;
   }
 
+  /*
+    Percent of 9.6s → wall time:
+      31.25%  = 3.0s   (end of first open)
+      32.8125%= 3.15s  (close done, 0.15s)
+      34.375% = 3.3s   (reopen done, 0.15s)
+      96.875% = 9.3s   (end of 6s open)
+      98.4375%= 9.45s  (close done, 0.15s)
+     100%    = 9.6s   (reopen done, 0.15s)
+  */
   @keyframes app-icon-blink {
     0%,
     31.25% {
