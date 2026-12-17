@@ -58,6 +58,18 @@ const demoSrc =
     overflow: hidden;
   }
 
+  /* Mobile: terminal + phone + demo buttons stacked. */
+  @media (max-width: 767px) {
+    .hero-frame {
+      aspect-ratio: 390 / 920;
+      max-height: min(84vh, 920px);
+    }
+
+    .hero-slot {
+      margin-top: 28px;
+    }
+  }
+
   .hero-demo {
     position: absolute;
     inset: 0;

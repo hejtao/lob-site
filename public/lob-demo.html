@@ -9,9 +9,25 @@
     <link rel="preload" as="image" href="fingers.webp" type="image/webp" />
     <link rel="preload" as="image" href="island.webp" type="image/webp" />
     <script>
-      if (window.self !== window.top) {
+      (function () {
+        var params = new URLSearchParams(location.search);
+        var forceMobile = params.has("mobile");
+        var isEmbed = window.self !== window.top || forceMobile;
+        if (!isEmbed) return;
         document.documentElement.classList.add("is-embed");
-      }
+        if (
+          forceMobile ||
+          window.matchMedia("(max-width: 560px)").matches
+        ) {
+          document.documentElement.classList.add("is-embed-mobile");
+          var soloPreload = document.createElement("link");
+          soloPreload.rel = "preload";
+          soloPreload.as = "image";
+          soloPreload.href = "iphone-withou-hand.webp";
+          soloPreload.type = "image/webp";
+          document.head.appendChild(soloPreload);
+        }
+      })();
     </script>
     <style>
       :root {
@@ -102,6 +118,247 @@
         min-width: 0;
       }
 
+      /* Mobile homepage embed: vertical demo —
+         terminal on top, iPhone (no hand) below, demo buttons under the phone.
+         Class toggled in head + syncEmbedMobileClass(). */
+      html.is-embed-mobile,
+      html.is-embed-mobile body {
+        height: 100%;
+        min-height: 100%;
+      }
+
+      html.is-embed-mobile body {
+        padding: 8px 12px 10px;
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+      }
+
+      html.is-embed-mobile .stage {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        overflow: visible;
+      }
+
+      html.is-embed-mobile .imac {
+        /* Lengths need units — unitless calc() makes width invalid and .iphone collapses to 0. */
+        --mac-logical-w: 720px;
+        --mac-logical-h: 464px;
+        --mac-scale: 0.51;
+        --iphone-ref-w: 320px;
+        --demo-ref-w: 280px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0 !important;
+        height: 100%;
+        aspect-ratio: auto !important;
+        /* visible so toggle-caption beside the phone is not clipped */
+        overflow: visible;
+      }
+
+      html.is-embed-mobile .imac-frame {
+        display: none !important;
+      }
+
+      /* Top: terminal — size set by JS from shared --mac-scale; shape 720×464. */
+      html.is-embed-mobile .imac-screen {
+        order: 1;
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        width: calc(var(--mac-logical-w) * var(--mac-scale));
+        height: calc(var(--mac-logical-h) * var(--mac-scale));
+        min-height: 0;
+        max-width: 100%;
+        max-height: none;
+        flex: 0 0 auto;
+        border-radius: 12px;
+        overflow: hidden;
+        z-index: 1;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+        aspect-ratio: auto;
+      }
+
+      html.is-embed-mobile .mac-window {
+        width: calc(100% / var(--mac-scale));
+        height: calc(100% / var(--mac-scale));
+        min-height: 0;
+        border-radius: calc(12px / var(--mac-scale));
+        transform: scale(var(--mac-scale));
+        transform-origin: top left;
+        /* Let ⌃D / return key flashes paint outside the window edge. */
+        overflow: visible;
+      }
+
+      /* Key-press chrome — a bit smaller than desktop design inside scaled terminal. */
+      html.is-embed-mobile .mac-enter-key,
+      html.is-embed-mobile .mac-hotkey-key,
+      html.is-embed-mobile .mac-key-press-key {
+        font-size: 16px;
+        gap: 12px;
+        min-width: 108px;
+        padding: 11px 16px;
+        border-radius: 10px;
+      }
+
+      html.is-embed-mobile .mac-enter-symbol,
+      html.is-embed-mobile .mac-hotkey-key .mac-enter-symbol,
+      html.is-embed-mobile .mac-key-press-key .mac-enter-symbol {
+        font-size: 18px;
+      }
+
+      html.is-embed-mobile .mac-hotkey-key.is-square,
+      html.is-embed-mobile .mac-key-press-key.is-square {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        padding: 0;
+      }
+
+      /* Middle: iPhone — same --mac-scale as terminal; shape 361×730. */
+      html.is-embed-mobile .iphone {
+        --iphone-scale: 0.476;
+        --iphone-logical-w: 361;
+        --iphone-logical-h: 730;
+        /* Screen hole mapped from desktop frame rect onto the tight phone artboard. */
+        --iphone-screen-left: 5.5962%;
+        --iphone-screen-top: 2.1820%;
+        --iphone-screen-width: 89.0113%;
+        --iphone-screen-height: 95.4388%;
+        order: 2;
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        width: calc(var(--iphone-ref-w) * var(--mac-scale));
+        max-width: none;
+        height: auto;
+        aspect-ratio: var(--iphone-logical-w) / var(--iphone-logical-h);
+        z-index: 2;
+        pointer-events: auto;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        overflow: visible;
+        background: transparent;
+        flex: 0 0 auto;
+        max-height: none;
+        margin-inline: auto;
+        align-self: center;
+      }
+
+      html.is-embed-mobile .iphone-frame-hand,
+      html.is-embed-mobile .iphone-fingers {
+        display: none !important;
+      }
+
+      html.is-embed-mobile .iphone-frame-solo {
+        display: block !important;
+      }
+
+      html.is-embed-mobile .iphone-screen {
+        left: var(--iphone-screen-left) !important;
+        top: var(--iphone-screen-top) !important;
+        width: var(--iphone-screen-width) !important;
+        height: var(--iphone-screen-height) !important;
+        border-radius: 12.5% / 6.5%;
+        overflow: hidden;
+      }
+
+      /* Keep .phone transform:scale(--iphone-scale) so text/icons shrink together. */
+      html.is-embed-mobile .phone {
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      /* Bottom: demo buttons — ref 300px, same --mac-scale as phone. */
+      html.is-embed-mobile .demo-controls {
+        order: 3;
+        position: relative !important;
+        left: auto !important;
+        right: auto !important;
+        top: auto !important;
+        bottom: auto !important;
+        transform: none !important;
+        margin-top: 4px;
+        z-index: 70;
+        flex: 0 0 auto;
+        width: calc(var(--demo-ref-w) * var(--mac-scale));
+        min-width: 0;
+        align-self: center;
+      }
+
+      html.is-embed-mobile .demo-run-stack {
+        flex-direction: column;
+        align-items: stretch;
+        gap: calc(8px * var(--mac-scale));
+        width: 100%;
+        min-width: 0;
+      }
+
+      html.is-embed-mobile .demo-run {
+        font-size: calc(16px * var(--mac-scale));
+        padding: calc(10px * var(--mac-scale)) calc(14px * var(--mac-scale));
+        border-radius: calc(10px * var(--mac-scale));
+        width: 100%;
+      }
+
+      /* Captions: left/top from placeDemoCaption*; 18px × --mac-scale. */
+      html.is-embed-mobile .demo-caption {
+        position: absolute !important;
+        left: 0;
+        right: auto;
+        top: 0;
+        bottom: auto;
+        z-index: 80;
+        max-width: none;
+        font-size: calc(18px * var(--mac-scale));
+        gap: calc(6px * var(--mac-scale));
+        color: #ff3b30;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+
+      /* Shortcuts / Send caption — wrap; red-dot pinned above Send (not whole block centered). */
+      html.is-embed-mobile .demo-caption.is-send-caption {
+        white-space: normal;
+        text-align: left;
+        justify-content: flex-start;
+        max-width: min(90%, 220px);
+        line-height: 1.25;
+      }
+
+      html.is-embed-mobile .demo-caption::before {
+        width: calc(8px * var(--mac-scale));
+        height: calc(8px * var(--mac-scale));
+      }
+
+      /* Hotkey / toggle captions beside the phone. */
+      html.is-embed-mobile .toggle-caption {
+        display: flex;
+        z-index: 80;
+        font-size: calc(18px * var(--mac-scale));
+        gap: calc(6px * var(--mac-scale));
+        max-width: min(46vw, 200px);
+        white-space: normal;
+      }
+
+      html.is-embed-mobile .toggle-caption::before {
+        width: calc(8px * var(--mac-scale));
+        height: calc(8px * var(--mac-scale));
+      }
+
       .stage {
         display: flex;
         align-items: center;
@@ -141,6 +398,10 @@
         display: block;
         pointer-events: none;
         user-select: none;
+      }
+
+      .iphone-frame-solo {
+        display: none;
       }
 
       /* Fingertips over the right phone edge (fingers.svg 643×931 on the 1114×1080 artboard) */
@@ -1726,13 +1987,15 @@
         }
       }
 
+      /* Standalone narrow phones only — never inside the homepage iframe.
+         Those !important left/top/width rules would otherwise beat JS layout. */
       @media (max-width: 430px) {
-        body {
+        html:not(.is-embed) body {
           padding: 0;
           background: var(--bg);
         }
 
-        .demo-controls {
+        html:not(.is-embed) .demo-controls {
           position: fixed;
           left: 12px;
           right: auto;
@@ -1741,11 +2004,11 @@
           transform: none !important;
         }
 
-        .stage {
+        html:not(.is-embed) .stage {
           width: 100%;
         }
 
-        .imac {
+        html:not(.is-embed) .imac {
           width: 100%;
           min-width: 0;
           max-width: none;
@@ -1753,12 +2016,12 @@
           aspect-ratio: auto;
         }
 
-        .imac-frame,
-        .imac-screen {
+        html:not(.is-embed) .imac-frame,
+        html:not(.is-embed) .imac-screen {
           display: none;
         }
 
-        .demo-caption {
+        html:not(.is-embed) .demo-caption {
           position: fixed;
           left: auto;
           top: auto;
@@ -1771,11 +2034,11 @@
           color: #ff3b30;
         }
 
-        .demo-caption.is-visible {
+        html:not(.is-embed) .demo-caption.is-visible {
           transform: translateY(0);
         }
 
-        .iphone {
+        html:not(.is-embed) .iphone {
           --iphone-scale: 1;
           position: relative;
           left: auto !important;
@@ -1787,19 +2050,19 @@
           z-index: 1;
         }
 
-        .iphone-frame,
-        .iphone-fingers {
+        html:not(.is-embed) .iphone-frame,
+        html:not(.is-embed) .iphone-fingers {
           display: none;
         }
 
-        .iphone-screen {
+        html:not(.is-embed) .iphone-screen {
           inset: 0;
           width: 100%;
           height: 100%;
           border-radius: 0;
         }
 
-        .phone {
+        html:not(.is-embed) .phone {
           width: 100%;
           height: 100%;
           transform: none;
@@ -1966,7 +2229,8 @@
       </div>
       <p class="demo-caption" id="demoCaption" role="status" aria-live="polite" hidden></p>
     <div class="iphone" aria-label="iPhone">
-      <img class="iphone-frame" src="iphone.webp" alt="" width="1114" height="1080" decoding="async" fetchpriority="high" />
+      <img class="iphone-frame iphone-frame-hand" src="iphone.webp" alt="" width="1114" height="1080" decoding="async" fetchpriority="high" />
+      <img class="iphone-frame iphone-frame-solo" src="iphone-withou-hand.webp" alt="" width="361" height="730" decoding="async" fetchpriority="high" />
       <img class="iphone-fingers" src="fingers.webp" alt="" width="643" height="931" decoding="async" fetchpriority="high" />
       <p class="toggle-caption" id="toggleCaption" role="status" aria-live="polite" hidden></p>
       <div class="iphone-screen">
@@ -2128,9 +2392,14 @@
       (function revealStageWhenFramesReady() {
         const stage = document.querySelector(".stage");
         if (!stage) return;
+        const isEmbedMobile = document.documentElement.classList.contains(
+          "is-embed-mobile"
+        );
         const imgs = Array.from(
           stage.querySelectorAll(
-            ".imac-frame, .iphone-frame, .iphone-fingers, .dynamic-island"
+            isEmbedMobile
+              ? ".iphone-frame-solo, .dynamic-island"
+              : ".imac-frame, .iphone-frame-hand, .iphone-fingers, .dynamic-island"
           )
         );
         const markReady = () => stage.classList.add("is-ready");
@@ -3629,7 +3898,7 @@
         const imac = document.querySelector(".imac");
         const macInput = document.getElementById("macInput");
         if (!imac || !macInput || !demoCaption) return;
-        if (window.matchMedia("(max-width: 430px)").matches) {
+        if (isPhoneOnlyLayout()) {
           demoCaption.style.left = "";
           demoCaption.style.top = "";
           return;
@@ -3637,26 +3906,65 @@
         const imacRect = imac.getBoundingClientRect();
         const inputRect = macInput.getBoundingClientRect();
         if (imacRect.height < 2 || inputRect.height < 2) return;
+        // Pin red-dot center to the Mac input vertical midpoint (inside the field).
         const top = inputRect.top + inputRect.height / 2 - imacRect.top;
+        if (isEmbedMobileLayout()) {
+          // Center the one-line caption in the Mac input field.
+          demoCaption.classList.remove("is-send-caption");
+          demoCaption.style.left = `${Math.round(inputRect.left - imacRect.left + inputRect.width / 2)}px`;
+          demoCaption.style.right = "auto";
+          demoCaption.style.top = `${Math.round(top)}px`;
+          demoCaption.style.maxWidth = "";
+          demoCaption.style.transform = "translate(-50%, calc(-0.42em - 5px))";
+          return;
+        }
+        demoCaption.classList.remove("is-send-caption");
         demoCaption.style.left = "";
+        demoCaption.style.right = "";
         demoCaption.style.top = `${Math.round(top)}px`;
+        demoCaption.style.maxWidth = "";
+        demoCaption.style.transform = "";
       }
 
       function placeDemoCaptionBesideSend() {
         const imac = document.querySelector(".imac");
         if (!imac || !sendBtn || !demoCaption) return;
-        if (window.matchMedia("(max-width: 430px)").matches) {
+        if (isPhoneOnlyLayout()) {
+          demoCaption.classList.remove("is-send-caption");
           demoCaption.style.left = "";
           demoCaption.style.top = "";
+          demoCaption.style.maxWidth = "";
+          demoCaption.style.transform = "";
           return;
         }
         const imacRect = imac.getBoundingClientRect();
         const sendRect = sendBtn.getBoundingClientRect();
         if (imacRect.height < 2 || sendRect.height < 2) return;
+        if (isEmbedMobileLayout()) {
+          // Above Send: pin red-dot center to Send text center (caption grows right).
+          const phone = document.querySelector(".iphone");
+          const phoneRect = phone ? phone.getBoundingClientRect() : null;
+          const maxW = phoneRect
+            ? Math.max(96, phoneRect.width * 0.92)
+            : sendRect.width * 2;
+          demoCaption.classList.add("is-send-caption");
+          demoCaption.style.left = `${Math.round(sendRect.left - imacRect.left + sendRect.width / 2)}px`;
+          demoCaption.style.right = "auto";
+          demoCaption.style.top = `${Math.round(sendRect.top - imacRect.top - 6)}px`;
+          demoCaption.style.maxWidth = `${Math.round(maxW)}px`;
+          // ::before is 8px×mac-scale; shift left by half-dot so the dot sits on Send.
+          demoCaption.style.transform =
+            "translate(calc(-4px * var(--mac-scale)), -100%)";
+          return;
+        }
+        demoCaption.classList.remove("is-send-caption");
         const left = sendRect.right - imacRect.left + 8;
         const top = sendRect.top + sendRect.height / 2 - imacRect.top;
         demoCaption.style.left = `${Math.round(left)}px`;
+        demoCaption.style.right = "auto";
         demoCaption.style.top = `${Math.round(top)}px`;
+        demoCaption.style.maxWidth = "";
+        demoCaption.style.transform = "";
       }
 
       function placeDemoCaption() {
@@ -3679,7 +3987,11 @@
             demoCaption.hidden = true;
             demoCaption.textContent = "";
             demoCaption.style.left = "";
+            demoCaption.style.right = "";
             demoCaption.style.top = "";
+            demoCaption.style.maxWidth = "";
+            demoCaption.style.transform = "";
+            demoCaption.classList.remove("is-send-caption");
             demoCaptionAnchor = "macInput";
           }
         }, 220);
@@ -4376,6 +4688,39 @@
         }
       }
 
+      function isEmbeddedDemo() {
+        return document.documentElement.classList.contains("is-embed");
+      }
+
+      /** Standalone ≤430px full-bleed only. */
+      function isPhoneOnlyLayout() {
+        return (
+          !isEmbeddedDemo() &&
+          window.matchMedia("(max-width: 430px)").matches
+        );
+      }
+
+      /** Standalone `?mobile=` preview keeps the mobile stack at any width. */
+      function isForceMobilePreview() {
+        return new URLSearchParams(location.search).has("mobile");
+      }
+
+      /** Homepage mobile embed: terminal + phone stack (no hand). */
+      function isEmbedMobileLayout() {
+        return (
+          isEmbeddedDemo() &&
+          (isForceMobilePreview() ||
+            window.matchMedia("(max-width: 560px)").matches)
+        );
+      }
+
+      function syncEmbedMobileClass() {
+        document.documentElement.classList.toggle(
+          "is-embed-mobile",
+          isEmbedMobileLayout()
+        );
+      }
+
       let phoneImacSyncRaf = 0;
       function syncPhoneScreenToImac() {
         cancelAnimationFrame(phoneImacSyncRaf);
@@ -4384,27 +4729,108 @@
           const imac = document.querySelector(".imac");
           const imacScreen = document.querySelector(".imac-screen");
           if (!iphone || !imac || !imacScreen) return;
-          // Full-bleed phone mode: leave CSS in charge.
-          if (window.matchMedia("(max-width: 430px)").matches) {
+          syncEmbedMobileClass();
+          // Standalone phone-only or mobile embed stack: leave CSS in charge.
+          if (isPhoneOnlyLayout() || isEmbedMobileLayout()) {
             iphone.style.left = "";
             iphone.style.top = "";
             iphone.style.width = "";
-            iphone.style.removeProperty("--iphone-scale");
             demoCaption.style.left = "";
             demoCaption.style.top = "";
             clearDemoControlLayout();
+            if (isEmbedMobileLayout()) {
+              const stage = document.querySelector(".stage");
+              const controls = document.getElementById("demoControls");
+              const imacCs = getComputedStyle(imac);
+              const macLogicalW =
+                parseFloat(imacCs.getPropertyValue("--mac-logical-w")) || 720;
+              const macLogicalH =
+                parseFloat(imacCs.getPropertyValue("--mac-logical-h")) || 464;
+              const phoneRefW =
+                parseFloat(imacCs.getPropertyValue("--iphone-ref-w")) || 210;
+              const iphoneCs = getComputedStyle(iphone);
+              const phoneLogicalW =
+                parseFloat(iphoneCs.getPropertyValue("--iphone-logical-w")) ||
+                361;
+              const phoneLogicalH =
+                parseFloat(iphoneCs.getPropertyValue("--iphone-logical-h")) ||
+                730;
+              const phoneRefH =
+                phoneLogicalW > 0
+                  ? (phoneRefW * phoneLogicalH) / phoneLogicalW
+                  : phoneRefW;
+              const stageW = stage ? stage.clientWidth : 0;
+              const stageH = stage ? stage.clientHeight : 0;
+              const controlsH = controls
+                ? controls.getBoundingClientRect().height
+                : 0;
+              const gap = 12;
+              const stackDesignH = macLogicalH + phoneRefH;
+              const availH = Math.max(80, stageH - controlsH - gap);
+              const scaleByW =
+                stageW > 2 && macLogicalW > 2 ? stageW / macLogicalW : 1;
+              const scaleByH =
+                availH > 2 && stackDesignH > 2 ? availH / stackDesignH : scaleByW;
+              const macScale = Math.min(scaleByW, scaleByH, 1.2);
+              const scaleStr = String(Math.round(macScale * 10000) / 10000);
+              imac.style.setProperty("--mac-scale", scaleStr);
+              // Clear any stale inline sizes from earlier experiments.
+              imacScreen.style.width = "";
+              imacScreen.style.height = "";
+              iphone.style.width = "";
+              iphone.style.maxWidth = "";
+
+              // Screen hole ≈ 89.0113% of chrome width (phoneRefW * mac-scale).
+              const holeW = phoneRefW * macScale * 0.890113;
+              const logicalW =
+                parseFloat(
+                  getComputedStyle(document.documentElement).getPropertyValue(
+                    "--phone-w"
+                  )
+                ) || 393;
+              if (holeW > 2 && logicalW > 2) {
+                const scale = holeW / logicalW;
+                iphone.style.setProperty(
+                  "--iphone-scale",
+                  String(Math.round(scale * 10000) / 10000)
+                );
+              } else {
+                iphone.style.removeProperty("--iphone-scale");
+              }
+              for (const key of [
+                "--text-body",
+                "--text-subheadline",
+                "--text-caption",
+                "--text-caption2",
+                "--text-status",
+              ]) {
+                imacScreen.style.removeProperty(key);
+              }
+            } else {
+              iphone.style.width = "";
+              iphone.style.maxWidth = "";
+              iphone.style.removeProperty("--iphone-scale");
+              imac.style.removeProperty("--mac-scale");
+              imacScreen.style.removeProperty("--mac-scale");
+              imacScreen.style.width = "";
+              imacScreen.style.height = "";
+            }
             return;
           }
           const imacW = imac.clientWidth;
           const imacH = imac.clientHeight;
           if (imacW < 2 || imacH < 2) return;
+          imac.style.removeProperty("--mac-scale");
+          imacScreen.style.removeProperty("--mac-scale");
+          imacScreen.style.width = "";
+          imacScreen.style.height = "";
 
           const screenL = imacW * 0.022863;
           const screenT = imacH * 0.027858;
           const screenW = imacW * 0.954275;
           const screenH = imacH * 0.626812;
 
-          // Phone screen height = ¾ of iMac screen height; layout size stays fixed via scale.
+          // Phone screen height vs iMac screen; layout size stays fixed via --iphone-scale.
           const phoneScreenRatio = 0.645093;
           const targetPhoneScreenH = screenH * 0.9;
           const iphoneH = targetPhoneScreenH / phoneScreenRatio;
