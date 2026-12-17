@@ -534,12 +534,69 @@
         transition: opacity 0.22s ease, visibility 0.22s ease;
       }
 
-      .mac-enter-key.is-visible {
+      .mac-enter-key.is-visible,
+      .mac-hotkey.is-visible {
         opacity: 1;
         visibility: visible;
       }
 
       .mac-enter-symbol {
+        font-size: 26px;
+        opacity: 0.9;
+      }
+
+      /* Same chrome as .mac-enter-key — two keys shown pressed together. */
+      .mac-hotkey {
+        position: absolute;
+        left: 96%;
+        top: 50%;
+        z-index: 8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        pointer-events: none;
+        transform: translate(-100%, -50%);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.22s ease, visibility 0.22s ease;
+      }
+
+      .mac-hotkey-key {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        min-width: 148px;
+        padding: 16px 22px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: linear-gradient(180deg, #3a3a3e 0%, #2a2a2e 100%);
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.12) inset,
+          0 12px 28px rgba(0, 0, 0, 0.4);
+        color: #f5f5f7;
+        font: inherit;
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: -0.3px;
+        line-height: 1;
+        text-transform: none;
+        box-sizing: border-box;
+      }
+
+      .mac-hotkey-key.is-square {
+        min-width: 0;
+        width: 56px;
+        height: 56px;
+        padding: 0;
+      }
+
+      .mac-hotkey-key .mac-enter-symbol {
         font-size: 26px;
         opacity: 0.9;
       }
@@ -1404,6 +1461,14 @@
       >
         Play shortcuts demo
       </button>
+      <button
+        type="button"
+        class="demo-run"
+        id="runHotkeyDemo"
+        aria-label="Play Mac Control D hotkey demo"
+      >
+        Play hotkey demo
+      </button>
     </div>
     <div class="stage">
     <div class="imac" aria-label="iMac">
@@ -1457,6 +1522,15 @@
           <div class="mac-enter-key" id="macEnterKey" aria-hidden="true">
             <span>return</span>
             <span class="mac-enter-symbol">⏎</span>
+          </div>
+          <div class="mac-hotkey" id="macHotkey" aria-hidden="true">
+            <span class="mac-hotkey-key">
+              <span>control</span>
+              <span class="mac-enter-symbol">⌃</span>
+            </span>
+            <span class="mac-hotkey-key is-square">
+              <span>D</span>
+            </span>
           </div>
         </div>
       </div>
@@ -1722,7 +1796,12 @@
         afterToggleOnMs: 1000,
         afterDictationMs: 600,
         afterResultMs: 1200,
+        hotkeyPressMs: 600,
+        hotkeyListenHoldMs: 2000,
+        hotkeyOffHoldMs: 1000,
       };
+      // Return / Control+D key overlays hold this long (Send press stays separate).
+      const keyPressHoldMs = 600;
       const toggleCaptionHoldMs = 2000;
       let demoRunning = false;
       let dictationTimer = 0;
@@ -1931,6 +2010,19 @@
       langBackdrop.addEventListener("click", closeLangMenu);
       document.addEventListener("keydown", (event) => {
         if (event.key === "Escape") closeLangMenu();
+
+        // Mac global hotkey demo: ⌃D starts/stops In-app Dictation on the phone.
+        const isCtrlD =
+          event.ctrlKey &&
+          !event.metaKey &&
+          !event.altKey &&
+          !event.shiftKey &&
+          (event.key === "d" || event.key === "D" || event.code === "KeyD");
+        if (!isCtrlD) return;
+        event.preventDefault();
+        if (typeof handleMacDictationHotkey === "function") {
+          handleMacDictationHotkey();
+        }
       });
 
       renderLangMenu();
@@ -2250,15 +2342,46 @@
         macEnterKey.classList.remove("is-visible");
       }
 
-      function flashMacEnterKey(holdMs) {
-        const visibleMs =
-          holdMs != null ? holdMs : demoRunning ? captionHoldMs : 1000;
+      function flashMacEnterKey(holdMs = keyPressHoldMs) {
         window.clearTimeout(macEnterKeyTimer);
+        macEnterKey.classList.remove("is-visible");
+        void macEnterKey.offsetWidth;
         macEnterKey.classList.add("is-visible");
-        // Own hide clock so Enter still dismisses when demo captions are skipped.
         macEnterKeyTimer = window.setTimeout(() => {
           hideMacEnterKey();
-        }, visibleMs);
+        }, holdMs);
+      }
+
+      const macHotkey = document.getElementById("macHotkey");
+      let macHotkeyTimer = 0;
+
+      function hideMacHotkey() {
+        window.clearTimeout(macHotkeyTimer);
+        macHotkeyTimer = 0;
+        if (macHotkey) macHotkey.classList.remove("is-visible");
+      }
+
+      function flashMacHotkey(holdMs = keyPressHoldMs) {
+        if (!macHotkey) return;
+        window.clearTimeout(macHotkeyTimer);
+        macHotkey.classList.remove("is-visible");
+        void macHotkey.offsetWidth;
+        macHotkey.classList.add("is-visible");
+        macHotkeyTimer = window.setTimeout(() => {
+          hideMacHotkey();
+        }, holdMs);
+      }
+
+      function handleMacDictationHotkey() {
+        if (demoRunning || terminalBusy) return;
+        flashMacHotkey();
+        const listening = mic.getAttribute("aria-pressed") === "true";
+        if (listening) {
+          stopDictationTyping();
+          setListening(false);
+          return;
+        }
+        startDictationTyping();
       }
 
       let demoCaptionAnchor = "macInput";
@@ -2470,10 +2593,12 @@
 
       const runDemoBtn = document.getElementById("runDemo");
       const runShortcutsDemoBtn = document.getElementById("runShortcutsDemo");
+      const runHotkeyDemoBtn = document.getElementById("runHotkeyDemo");
 
       function setDemoButtonsDisabled(disabled) {
         runDemoBtn.disabled = disabled;
         runShortcutsDemoBtn.disabled = disabled;
+        runHotkeyDemoBtn.disabled = disabled;
       }
 
       function demoPause(ms) {
@@ -2511,6 +2636,7 @@
         clearTerminalResult();
         hideDemoCaption();
         hideToggleStateCaption();
+        hideMacHotkey();
         setTokenUsageK(0);
         field.value = "";
         macInputText.textContent = "";
@@ -2578,12 +2704,39 @@
         }
       }
 
+      async function runHotkeyDemo() {
+        if (demoRunning) return;
+        demoRunning = true;
+        setDemoButtonsDisabled(true);
+        try {
+          await resetDemoStage();
+          await demoPause(demoBeats.beforeToggleOnMs);
+
+          // First Control+D: both keys press together and the phone mic turns on.
+          flashMacHotkey(demoBeats.hotkeyPressMs);
+          setListening(true);
+          await demoPause(demoBeats.hotkeyListenHoldMs);
+
+          // Second Control+D: same pressed chord, mic turns off.
+          flashMacHotkey(demoBeats.hotkeyPressMs);
+          setListening(false);
+          await demoPause(demoBeats.hotkeyOffHoldMs);
+        } finally {
+          demoRunning = false;
+          setDemoButtonsDisabled(false);
+        }
+      }
+
       runDemoBtn.addEventListener("click", () => {
         runPressReturnDemo();
       });
 
       runShortcutsDemoBtn.addEventListener("click", () => {
         runShortcutsDemo();
+      });
+
+      runHotkeyDemoBtn.addEventListener("click", () => {
+        runHotkeyDemo();
       });
 
       let phoneImacSyncRaf = 0;
