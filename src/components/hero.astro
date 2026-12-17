@@ -77,6 +77,9 @@ const demoSrc =
       max-height: none;
       height: auto;
       overflow: visible;
+      /* Soft stand-in while the iframe boots (matches lob-demo mobile tint). */
+      background: linear-gradient(180deg, #f5f6f8 0%, #eef1f4 100%);
+      border-radius: 12px;
       /* Demo→Features gap is owned by #features margin; keep frame flush. */
       margin-bottom: 0;
     }
@@ -88,6 +91,11 @@ const demoSrc =
       /* Height from lob-demo-height; short min until first report (not 1100px). */
       height: auto;
       min-height: 480px;
+      background: transparent;
+    }
+
+    .hero-frame.is-demo-ready {
+      background: transparent;
     }
 
     .hero-slot {
@@ -104,7 +112,11 @@ const demoSrc =
     window.addEventListener("message", (event) => {
       if (event.source !== demo.contentWindow) return;
       const data = event.data;
-      if (!data || data.type !== "lob-demo-height") return;
+      if (!data) return;
+      if (data.type === "lob-demo-ready" && frame instanceof HTMLElement) {
+        frame.classList.add("is-demo-ready");
+      }
+      if (data.type !== "lob-demo-height") return;
       const height = Number(data.height);
       if (!(height > 0)) return;
       const h = `${Math.ceil(height)}px`;

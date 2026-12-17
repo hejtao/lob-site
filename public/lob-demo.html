@@ -4,28 +4,36 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Press Return for me — Lob</title>
-    <link rel="preload" as="image" href="imac.svg" type="image/svg+xml" />
-    <link rel="preload" as="image" href="iphone.webp" type="image/webp" />
-    <link rel="preload" as="image" href="fingers.webp" type="image/webp" />
-    <link rel="preload" as="image" href="island.webp" type="image/webp" />
     <script>
       (function () {
         var params = new URLSearchParams(location.search);
         var forceMobile = params.has("mobile");
         var isEmbed = window.self !== window.top || forceMobile;
-        if (!isEmbed) return;
-        document.documentElement.classList.add("is-embed");
-        if (
-          forceMobile ||
-          window.matchMedia("(max-width: 560px)").matches
-        ) {
+        var isMobile =
+          forceMobile || window.matchMedia("(max-width: 560px)").matches;
+        if (isEmbed) document.documentElement.classList.add("is-embed");
+        if (isEmbed && isMobile) {
           document.documentElement.classList.add("is-embed-mobile");
-          var soloPreload = document.createElement("link");
-          soloPreload.rel = "preload";
-          soloPreload.as = "image";
-          soloPreload.href = "iphone-withou-hand.webp";
-          soloPreload.type = "image/webp";
-          document.head.appendChild(soloPreload);
+        }
+        // Preload only the chrome this layout needs (mobile skips desktop assets).
+        var preloads = isEmbed && isMobile
+          ? [
+              ["iphone-withou-hand.webp", "image/webp"],
+              ["island.webp", "image/webp"],
+            ]
+          : [
+              ["imac.svg", "image/svg+xml"],
+              ["iphone.webp", "image/webp"],
+              ["fingers.webp", "image/webp"],
+              ["island.webp", "image/webp"],
+            ];
+        for (var i = 0; i < preloads.length; i++) {
+          var link = document.createElement("link");
+          link.rel = "preload";
+          link.as = "image";
+          link.href = preloads[i][0];
+          link.type = preloads[i][1];
+          document.head.appendChild(link);
         }
       })();
     </script>
@@ -128,6 +136,10 @@
         /* Height follows content; parent iframe sizes via postMessage (no nested scroll). */
         height: auto;
         min-height: 0;
+        /* Soft tint while phone chrome loads (avoids a stark white hole). */
+        background:
+          radial-gradient(800px 420px at 50% -8%, #f3f5f8 0%, transparent 55%),
+          linear-gradient(180deg, #f5f6f8 0%, #eef1f4 100%);
       }
 
       html.is-embed-mobile body,
@@ -269,6 +281,9 @@
         border: none;
         border-radius: 0;
         box-shadow: none;
+        /* Fade in once solo chrome is ready; Terminal already visible. */
+        opacity: 0;
+        transition: opacity 0.22s ease;
         overflow: visible;
         background: transparent;
         flex: 0 0 auto;
@@ -278,6 +293,10 @@
           -0.75 * 100% * var(--mac-aspect-h) / var(--mac-aspect-w) - 12px
         );
         align-self: center;
+      }
+
+      html.is-embed-mobile .stage.is-ready .iphone {
+        opacity: 1;
       }
 
       html.is-embed-mobile .iphone-frame-hand,
@@ -396,6 +415,11 @@
       }
 
       .stage.is-ready {
+        opacity: 1;
+      }
+
+      /* Mobile: Terminal is CSS-only — show it immediately; phone fades in above. */
+      html.is-embed-mobile .stage {
         opacity: 1;
       }
 
@@ -2262,7 +2286,7 @@
       <p class="demo-caption" id="demoCaption" role="status" aria-live="polite" hidden></p>
     <div class="iphone" aria-label="iPhone">
       <img class="iphone-frame iphone-frame-hand" src="iphone.webp" alt="" width="1114" height="1080" decoding="async" fetchpriority="high" />
-      <img class="iphone-frame iphone-frame-solo" src="iphone-withou-hand.webp" alt="" width="361" height="730" decoding="async" fetchpriority="high" />
+      <img class="iphone-frame iphone-frame-solo" src="iphone-withou-hand.webp" alt="" width="361" height="730" decoding="sync" fetchpriority="high" />
       <img class="iphone-fingers" src="fingers.webp" alt="" width="643" height="931" decoding="async" fetchpriority="high" />
       <p class="toggle-caption" id="toggleCaption" role="status" aria-live="polite" hidden></p>
       <div class="iphone-screen">
@@ -2420,7 +2444,8 @@
     </div>
 
     <script>
-      // Show the stage once device chrome images are ready so they appear together.
+      // Show chrome once frames are ready. Mobile shows Terminal immediately and
+      // only waits on the solo phone image (island can pop in afterward).
       (function revealStageWhenFramesReady() {
         const stage = document.querySelector(".stage");
         if (!stage) return;
@@ -2430,11 +2455,23 @@
         const imgs = Array.from(
           stage.querySelectorAll(
             isEmbedMobile
-              ? ".iphone-frame-solo, .dynamic-island"
+              ? ".iphone-frame-solo"
               : ".imac-frame, .iphone-frame-hand, .iphone-fingers, .dynamic-island"
           )
         );
-        const markReady = () => stage.classList.add("is-ready");
+        let ready = false;
+        const markReady = () => {
+          if (ready) return;
+          ready = true;
+          stage.classList.add("is-ready");
+          if (isEmbedMobile && window.parent && window.parent !== window) {
+            try {
+              window.parent.postMessage({ type: "lob-demo-ready" }, "*");
+            } catch (_) {
+              /* ignore */
+            }
+          }
+        };
         if (!imgs.length) {
           markReady();
           return;
@@ -2451,7 +2488,8 @@
             img.addEventListener("error", done, { once: true });
           }
         });
-        window.setTimeout(markReady, 2500);
+        // Mobile: short fallback so a slow phone image cannot stall the UI.
+        window.setTimeout(markReady, isEmbedMobile ? 700 : 2500);
       })();
 
       const fieldWrap = document.querySelector(".field-wrap");
