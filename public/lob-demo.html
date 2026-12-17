@@ -55,6 +55,8 @@
         --text-caption: 12px;
         --text-caption2: 11px;
         --text-status: 16px;
+        /* Desktop captions + key-press chrome; 1 = reference stage (iphone-scale ≈ 0.6). */
+        --demo-chrome-scale: 1;
       }
 
       * {
@@ -292,7 +294,8 @@
         bottom: auto !important;
         transform: none !important;
         margin-top: 4px;
-        z-index: 70;
+        /* Above captions so pause/resume/exit stay clickable during wait. */
+        z-index: 90;
         flex: 0 0 auto;
         width: calc(var(--demo-ref-w) * var(--mac-scale));
         min-width: 0;
@@ -330,13 +333,15 @@
         white-space: nowrap;
       }
 
-      /* Shortcuts / Send caption — wrap; red-dot pinned above Send (not whole block centered). */
+      /* Send caption: nowrap by default; JS adds .is-wrapped only if it overflows. */
       html.is-embed-mobile .demo-caption.is-send-caption {
-        white-space: normal;
         text-align: left;
         justify-content: flex-start;
-        max-width: min(90%, 220px);
         line-height: 1.25;
+      }
+
+      html.is-embed-mobile .demo-caption.is-send-caption.is-wrapped {
+        white-space: normal;
       }
 
       html.is-embed-mobile .demo-caption::before {
@@ -860,10 +865,11 @@
         display: inline-flex;
         align-items: center;
         justify-content: space-between;
-        gap: 18px;
-        min-width: 148px;
-        padding: 16px 22px;
-        border-radius: 14px;
+        gap: calc(18px * var(--demo-chrome-scale));
+        min-width: calc(148px * var(--demo-chrome-scale));
+        padding: calc(16px * var(--demo-chrome-scale))
+          calc(22px * var(--demo-chrome-scale));
+        border-radius: calc(14px * var(--demo-chrome-scale));
         border: 1px solid rgba(255, 255, 255, 0.14);
         background: linear-gradient(180deg, #3a3a3e 0%, #2a2a2e 100%);
         box-shadow:
@@ -871,7 +877,7 @@
           0 12px 28px rgba(0, 0, 0, 0.4);
         color: #f5f5f7;
         font: inherit;
-        font-size: 22px;
+        font-size: calc(22px * var(--demo-chrome-scale));
         font-weight: 600;
         letter-spacing: -0.3px;
         line-height: 1;
@@ -890,7 +896,7 @@
       }
 
       .mac-enter-symbol {
-        font-size: 26px;
+        font-size: calc(26px * var(--demo-chrome-scale));
         opacity: 0.9;
       }
 
@@ -903,7 +909,7 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 14px;
+        gap: calc(14px * var(--demo-chrome-scale));
         padding: 0;
         border: 0;
         background: none;
@@ -919,10 +925,11 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 18px;
-        min-width: 148px;
-        padding: 16px 22px;
-        border-radius: 14px;
+        gap: calc(18px * var(--demo-chrome-scale));
+        min-width: calc(148px * var(--demo-chrome-scale));
+        padding: calc(16px * var(--demo-chrome-scale))
+          calc(22px * var(--demo-chrome-scale));
+        border-radius: calc(14px * var(--demo-chrome-scale));
         border: 1px solid rgba(255, 255, 255, 0.14);
         background: linear-gradient(180deg, #3a3a3e 0%, #2a2a2e 100%);
         box-shadow:
@@ -930,7 +937,7 @@
           0 12px 28px rgba(0, 0, 0, 0.4);
         color: #f5f5f7;
         font: inherit;
-        font-size: 22px;
+        font-size: calc(22px * var(--demo-chrome-scale));
         font-weight: 600;
         letter-spacing: -0.3px;
         line-height: 1;
@@ -940,13 +947,13 @@
 
       .mac-hotkey-key.is-square {
         min-width: 0;
-        width: 56px;
-        height: 56px;
+        width: calc(56px * var(--demo-chrome-scale));
+        height: calc(56px * var(--demo-chrome-scale));
         padding: 0;
       }
 
       .mac-hotkey-key .mac-enter-symbol {
-        font-size: 26px;
+        font-size: calc(26px * var(--demo-chrome-scale));
         opacity: 0.9;
       }
 
@@ -959,7 +966,7 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 14px;
+        gap: calc(14px * var(--demo-chrome-scale));
         padding: 0;
         border: 0;
         background: none;
@@ -975,11 +982,12 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 12px;
-        min-width: 56px;
-        min-height: 56px;
-        padding: 16px 22px;
-        border-radius: 14px;
+        gap: calc(12px * var(--demo-chrome-scale));
+        min-width: calc(56px * var(--demo-chrome-scale));
+        min-height: calc(56px * var(--demo-chrome-scale));
+        padding: calc(16px * var(--demo-chrome-scale))
+          calc(22px * var(--demo-chrome-scale));
+        border-radius: calc(14px * var(--demo-chrome-scale));
         border: 1px solid rgba(255, 255, 255, 0.14);
         background: linear-gradient(180deg, #3a3a3e 0%, #2a2a2e 100%);
         box-shadow:
@@ -987,7 +995,7 @@
           0 12px 28px rgba(0, 0, 0, 0.4);
         color: #f5f5f7;
         font: inherit;
-        font-size: 22px;
+        font-size: calc(22px * var(--demo-chrome-scale));
         font-weight: 600;
         letter-spacing: -0.3px;
         line-height: 1;
@@ -996,14 +1004,14 @@
       }
 
       .mac-key-press-key.is-square {
-        width: 56px;
-        height: 56px;
-        min-width: 56px;
+        width: calc(56px * var(--demo-chrome-scale));
+        height: calc(56px * var(--demo-chrome-scale));
+        min-width: calc(56px * var(--demo-chrome-scale));
         padding: 0;
       }
 
       .mac-key-press-key .mac-enter-symbol {
-        font-size: 26px;
+        font-size: calc(26px * var(--demo-chrome-scale));
         opacity: 0.9;
       }
 
@@ -1664,23 +1672,24 @@
       .demo-caption {
         /* Desktop top set by placeDemoCaptionAtMacInput() — red-dot center on Mac input. */
         position: absolute;
-        left: calc(69% - 5px);
+        left: calc(66% - 16px);
         top: 0;
         z-index: 6;
         display: flex;
         align-items: flex-start;
-        gap: 8px;
+        gap: calc(8px * var(--demo-chrome-scale));
         max-width: min(32%, 320px);
         margin: 0;
         padding: 0;
         background: none;
         color: #ff3b30;
         font: inherit;
-        font-size: 26px;
+        font-size: calc(24px * var(--demo-chrome-scale));
         font-weight: 600;
         letter-spacing: -0.2px;
         line-height: 1.15;
         text-align: left;
+        white-space: nowrap;
         /* Pin red-dot center (0.42em margin + 5px radius) to `top`. */
         transform: translateY(calc(-0.42em - 5px + 6px));
         opacity: 0;
@@ -1691,8 +1700,8 @@
       .demo-caption::before {
         content: "";
         flex: 0 0 auto;
-        width: 10px;
-        height: 10px;
+        width: calc(9px * var(--demo-chrome-scale));
+        height: calc(9px * var(--demo-chrome-scale));
         margin-top: 0.42em;
         border-radius: 50%;
         background: #ff3b30;
@@ -1718,12 +1727,12 @@
         z-index: 6;
         display: flex;
         align-items: flex-start;
-        gap: 8px;
+        gap: calc(8px * var(--demo-chrome-scale));
         margin: 0;
         padding: 0;
         color: #ff3b30;
         font: inherit;
-        font-size: 26px;
+        font-size: calc(24px * var(--demo-chrome-scale));
         font-weight: 600;
         letter-spacing: -0.2px;
         line-height: 1.15;
@@ -1738,8 +1747,8 @@
       .toggle-caption::before {
         content: "";
         flex: 0 0 auto;
-        width: 10px;
-        height: 10px;
+        width: calc(9px * var(--demo-chrome-scale));
+        height: calc(9px * var(--demo-chrome-scale));
         margin-top: 0.42em;
         border-radius: 50%;
         background: #ff3b30;
@@ -2648,7 +2657,10 @@
         beforeToggleOnMs: 1000,
         afterToggleOnMs: 1000,
         afterDictationMs: 600,
-        afterResultMs: 1200,
+        // Let the Return caption land before the wait spinner takes over.
+        afterReturnCaptionMs: 2200,
+        // Hold the finished result long enough that the ending does not feel clipped.
+        afterResultMs: 3200,
         hotkeyPressMs: 600,
         hotkeyListenHoldMs: 3000,
         hotkeyOffHoldMs: 1000,
@@ -3277,7 +3289,26 @@
       const macWaitingTime = document.getElementById("macWaitingTime");
       const macTokenUsage = document.getElementById("macTokenUsage");
       let terminalSendTimer = 0;
+      let terminalSubmitTimer = 0;
+      let terminalSendResolve = null;
       let terminalBusy = false;
+
+      function resolveTerminalSend(ok = false) {
+        if (!terminalSendResolve) return;
+        const resolve = terminalSendResolve;
+        terminalSendResolve = null;
+        resolve(ok);
+      }
+
+      // Abort mid-type / mid-submit without leaving sendPhoneTextToTerminal hanging.
+      function stopTerminalSend() {
+        window.clearInterval(terminalSendTimer);
+        terminalSendTimer = 0;
+        window.clearTimeout(terminalSubmitTimer);
+        terminalSubmitTimer = 0;
+        if (macInput) macInput.classList.remove("is-receiving", "is-sending");
+        resolveTerminalSend(false);
+      }
       let waitingTimer = 0;
       let waitingSpinnerTimer = 0;
       let waitingPhaseTimers = [];
@@ -3411,7 +3442,8 @@
         return performance.now() - waitingStartedAt - waitingPausedAccum - pausedExtra;
       }
 
-      function stopWaitingState() {
+      // Clear wait UI/timers only — do not resolve the waiter (used when restarting a wait).
+      function clearWaitingState() {
         window.clearInterval(waitingTimer);
         window.clearInterval(waitingSpinnerTimer);
         waitingPhaseTimers.forEach((id) => window.clearTimeout(id));
@@ -3425,6 +3457,12 @@
         waitingResultDueAt = 0;
         macWaiting.classList.remove("is-visible");
         macWindow.classList.remove("is-waiting");
+      }
+
+      function stopWaitingState() {
+        clearWaitingState();
+        // Unblock sendPhoneTextToTerminal() so exit/abort during wait can finish.
+        resolveWaitingResult();
       }
 
       function startWaitingClock() {
@@ -3485,7 +3523,8 @@
       }
 
       function startWaitingState() {
-        stopWaitingState();
+        // Clear prior wait chrome without resolving a waiter just registered by the caller.
+        clearWaitingState();
         clearTerminalResult();
         // Manual / non-demo submit: short tip beat; label matches the demo wait line.
         if (!demoRunning) {
@@ -3910,15 +3949,19 @@
         const top = inputRect.top + inputRect.height / 2 - imacRect.top;
         if (isEmbedMobileLayout()) {
           // Center the one-line caption in the Mac input field.
-          demoCaption.classList.remove("is-send-caption");
+          demoCaption.classList.remove("is-send-caption", "is-wrapped");
+          demoCaption.style.whiteSpace = "";
           demoCaption.style.left = `${Math.round(inputRect.left - imacRect.left + inputRect.width / 2)}px`;
           demoCaption.style.right = "auto";
           demoCaption.style.top = `${Math.round(top)}px`;
           demoCaption.style.maxWidth = "";
-          demoCaption.style.transform = "translate(-50%, calc(-0.42em - 5px))";
+          // Nudge left so the leading red dot sits a bit further left in the field.
+          demoCaption.style.transform =
+            "translate(calc(-50% - 22px), calc(-0.42em - 5px))";
           return;
         }
-        demoCaption.classList.remove("is-send-caption");
+        demoCaption.classList.remove("is-send-caption", "is-wrapped");
+        demoCaption.style.whiteSpace = "";
         demoCaption.style.left = "";
         demoCaption.style.right = "";
         demoCaption.style.top = `${Math.round(top)}px`;
@@ -3948,13 +3991,25 @@
             ? Math.max(96, phoneRect.width * 0.92)
             : sendRect.width * 2;
           demoCaption.classList.add("is-send-caption");
+          demoCaption.classList.remove("is-wrapped");
+          demoCaption.style.whiteSpace = "nowrap";
           demoCaption.style.left = `${Math.round(sendRect.left - imacRect.left + sendRect.width / 2)}px`;
           demoCaption.style.right = "auto";
           demoCaption.style.top = `${Math.round(sendRect.top - imacRect.top - 6)}px`;
-          demoCaption.style.maxWidth = `${Math.round(maxW)}px`;
+          demoCaption.style.maxWidth = "none";
           // ::before is 8px×mac-scale; shift left by half-dot so the dot sits on Send.
           demoCaption.style.transform =
             "translate(calc(-4px * var(--mac-scale)), -100%)";
+          // Wrap only when the one-line caption exceeds available phone width.
+          requestAnimationFrame(() => {
+            if (!demoCaption.classList.contains("is-send-caption")) return;
+            const capW = demoCaption.getBoundingClientRect().width;
+            if (capW > maxW + 1) {
+              demoCaption.classList.add("is-wrapped");
+              demoCaption.style.whiteSpace = "normal";
+              demoCaption.style.maxWidth = `${Math.round(maxW)}px`;
+            }
+          });
           return;
         }
         demoCaption.classList.remove("is-send-caption");
@@ -3990,8 +4045,10 @@
             demoCaption.style.right = "";
             demoCaption.style.top = "";
             demoCaption.style.maxWidth = "";
+            demoCaption.style.whiteSpace = "";
             demoCaption.style.transform = "";
             demoCaption.classList.remove("is-send-caption");
+            demoCaption.classList.remove("is-wrapped");
             demoCaptionAnchor = "macInput";
           }
         }, 220);
@@ -4077,15 +4134,13 @@
 
         return new Promise((resolve) => {
           let i = 0;
-          window.clearInterval(terminalSendTimer);
+          stopTerminalSend();
+          terminalSendResolve = resolve;
           // Type into the Terminal input; only submit (Return) when the toggle is on.
           terminalSendTimer = window.setInterval(() => {
             if (demoAborted) {
-              window.clearInterval(terminalSendTimer);
-              terminalSendTimer = 0;
-              macInput.classList.remove("is-receiving", "is-sending");
               terminalBusy = false;
-              resolve(false);
+              stopTerminalSend();
               return;
             }
             if (demoPaused) return;
@@ -4098,29 +4153,47 @@
               if (!pressReturn) {
                 // Toggle off: text stays appended in the Mac input — no Return.
                 terminalBusy = false;
-                resolve(true);
+                resolveTerminalSend(true);
                 return;
               }
               macInput.classList.add("is-sending");
-              window.setTimeout(() => {
-                if (demoAborted) {
+              terminalSubmitTimer = window.setTimeout(async () => {
+                terminalSubmitTimer = 0;
+                try {
+                  while (demoPaused && !demoAborted) {
+                    await new Promise((r) => {
+                      demoResumeResolvers.push(r);
+                    });
+                  }
+                  if (demoAborted) {
+                    terminalBusy = false;
+                    stopTerminalSend();
+                    return;
+                  }
+                  appendTerminalLine(text, true);
+                  setMacInputValue("");
                   macInput.classList.remove("is-sending");
+                  // Enter press + caption first; let the line land before waiting starts.
+                  flashMacEnterKey();
+                  showDemoCaption(captionFor("onSubmitted"));
+                  await demoPause(demoBeats.afterReturnCaptionMs);
+                  if (demoAborted) {
+                    terminalBusy = false;
+                    stopTerminalSend();
+                    return;
+                  }
+                  const resultDone = new Promise((r) => {
+                    waitingResultResolve = r;
+                  });
+                  startWaitingState();
+                  // If already paused before wait started, freeze the wait clock now.
+                  if (demoPaused) pauseWaitingClock();
                   terminalBusy = false;
-                  resolve(false);
-                  return;
+                  resultDone.then((ok) => resolveTerminalSend(ok !== false));
+                } catch (error) {
+                  terminalBusy = false;
+                  stopTerminalSend();
                 }
-                appendTerminalLine(text, true);
-                setMacInputValue("");
-                macInput.classList.remove("is-sending");
-                // Enter press + second caption appear together (5s, non-blocking).
-                flashMacEnterKey();
-                showDemoCaption(captionFor("onSubmitted"));
-                const resultDone = new Promise((r) => {
-                  waitingResultResolve = r;
-                });
-                startWaitingState();
-                terminalBusy = false;
-                resultDone.then(() => resolve(true));
               }, 220);
             }
           }, 28);
@@ -4312,9 +4385,17 @@
         wakeDemoResumeWaiters();
         stopDictationTyping();
         setListening(false);
-        window.clearInterval(terminalSendTimer);
-        terminalSendTimer = 0;
+        window.clearTimeout(sendPressTimer);
+        sendPressTimer = 0;
+        if (sendBtn) sendBtn.classList.remove("is-pressed");
+        if (sendPressDoneResolve) {
+          const done = sendPressDoneResolve;
+          sendPressDoneResolve = null;
+          done();
+        }
         terminalBusy = false;
+        // Unblock sendPhoneTextToTerminal even if mid-type / mid-submit.
+        stopTerminalSend();
         stopWaitingState();
         hideDemoCaption();
         hideToggleStateCaption();
@@ -4379,7 +4460,13 @@
         const typeMs = Math.max(1, len) * 28;
         const sendPressMs = 300;
         if (!pressReturn) return sendPressMs + typeMs;
-        return sendPressMs + typeMs + 220 + resultAfterMs;
+        return (
+          sendPressMs +
+          typeMs +
+          220 +
+          demoBeats.afterReturnCaptionMs +
+          resultAfterMs
+        );
       }
 
       function estimatePressReturnDemoMs(sample) {
@@ -4507,14 +4594,8 @@
           sendPressDoneResolve = null;
           done();
         }
-        window.clearInterval(terminalSendTimer);
-        terminalSendTimer = 0;
         terminalBusy = false;
-        if (waitingResultResolve) {
-          const resolve = waitingResultResolve;
-          waitingResultResolve = null;
-          resolve();
-        }
+        stopTerminalSend();
         stopWaitingState();
         clearTerminalResult();
         hideDemoCaption();
@@ -4739,6 +4820,11 @@
             demoCaption.style.top = "";
             clearDemoControlLayout();
             if (isEmbedMobileLayout()) {
+              // Mobile uses --mac-scale for captions; keys scale via .mac-window transform.
+              document.documentElement.style.setProperty(
+                "--demo-chrome-scale",
+                "1"
+              );
               const stage = document.querySelector(".stage");
               const controls = document.getElementById("demoControls");
               const imacCs = getComputedStyle(imac);
@@ -4814,6 +4900,10 @@
               imacScreen.style.removeProperty("--mac-scale");
               imacScreen.style.width = "";
               imacScreen.style.height = "";
+              document.documentElement.style.setProperty(
+                "--demo-chrome-scale",
+                "1"
+              );
             }
             return;
           }
@@ -4856,7 +4946,15 @@
           const holeW = iphoneW * 0.288446;
           if (holeW > 2 && logicalW > 2) {
             const scale = holeW / logicalW;
-            iphone.style.setProperty("--iphone-scale", String(Math.round(scale * 10000) / 10000));
+            const scaleStr = String(Math.round(scale * 10000) / 10000);
+            iphone.style.setProperty("--iphone-scale", scaleStr);
+            // Normalize so reference stage (--iphone-scale ≈ 0.6) → chrome scale 1,
+            // then captions/keys shrink from their larger design size.
+            const chromeScale = Math.min(1.15, Math.max(0.45, scale / 0.6));
+            document.documentElement.style.setProperty(
+              "--demo-chrome-scale",
+              String(Math.round(chromeScale * 10000) / 10000)
+            );
             // Match Mac terminal type to the phone's on-screen (scaled) text size.
             const phoneEl = document.getElementById("phone");
             const pcs = phoneEl ? getComputedStyle(phoneEl) : null;
