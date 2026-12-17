@@ -84,7 +84,7 @@
       html.is-embed body {
         /* Pin stage to the top so the homepage subtitle sits close to the iMac.
            Extra height below is for the hand + three demo buttons. */
-        padding: 0 0 72px;
+        padding: 0 0 24px;
         overflow: hidden;
         place-items: start center;
         align-content: start;
@@ -1183,6 +1183,13 @@
         font-size: var(--text-subheadline);
         line-height: 1.2;
         letter-spacing: -0.24px;
+        cursor: default;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .row-label:hover {
+        color: var(--secondary);
       }
 
       .row-label-group {
@@ -1492,6 +1499,13 @@
         font-size: var(--text-caption2);
         line-height: 1.35;
         letter-spacing: 0.06px;
+        cursor: default;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .shortcut-summary:hover {
+        color: var(--hint);
       }
 
       .shortcut-summary .shortcut-space {
@@ -2553,6 +2567,24 @@
       const softKeyboard = document.getElementById("softKeyboard");
       let softShiftOn = false;
       let softKeyboardArmed = false;
+      let retainFocusTimer = 0;
+      // Blank settings click: blur handler must not re-focus or double-sync keyboard.
+      let settingsBlankDismissing = false;
+      let fieldOutlineTimer = 0;
+
+      function clearRetainFocus() {
+        softKeyboardArmed = false;
+        window.clearTimeout(retainFocusTimer);
+        retainFocusTimer = 0;
+      }
+
+      function scheduleFieldOutline() {
+        window.clearTimeout(fieldOutlineTimer);
+        fieldOutlineTimer = window.setTimeout(() => {
+          fieldOutlineTimer = 0;
+          updateFieldOutline();
+        }, 0);
+      }
 
       function setSoftKeyboardOpen(open) {
         if (!phoneRoot || !softKeyboard) return;
@@ -2571,11 +2603,13 @@
           phoneRoot.style.removeProperty("--keyboard-h");
         }
         if (wasOpen !== open) {
-          requestAnimationFrame(() => updateFieldOutline());
+          // Coalesce with ResizeObserver so the field outline does not redraw twice.
+          scheduleFieldOutline();
         }
       }
 
       function syncSoftKeyboardVisibility() {
+        if (settingsBlankDismissing) return;
         const focused = document.activeElement === field;
         setSoftKeyboardOpen(focused && !demoRunning);
       }
@@ -2724,12 +2758,20 @@
                 event.preventDefault();
                 softKeyboardArmed = true;
               } else {
-                softKeyboardArmed = false;
+                clearRetainFocus();
               }
               return;
             }
-            // Blank / label area: allow blur on this gesture.
-            softKeyboardArmed = false;
+            // Blank / label: take over the gesture so the browser does not
+            // blur→(retain re-focus)→blur and flash the field.
+            event.preventDefault();
+            clearRetainFocus();
+            settingsBlankDismissing = true;
+            if (document.activeElement === field) {
+              field.blur();
+            }
+            setSoftKeyboardOpen(false);
+            settingsBlankDismissing = false;
           },
           true
         );
@@ -2746,12 +2788,15 @@
             }
             return;
           }
-          // Empty area next to the switches: dismiss focus + keyboard.
-          softKeyboardArmed = false;
+          // Empty area: already handled on pointerdown.
+          event.preventDefault();
+          clearRetainFocus();
+          settingsBlankDismissing = true;
           if (document.activeElement === field) {
             field.blur();
           }
           setSoftKeyboardOpen(false);
+          settingsBlankDismissing = false;
         });
       }
 
@@ -2759,9 +2804,18 @@
         syncSoftKeyboardVisibility();
       });
       field.addEventListener("blur", () => {
+        if (settingsBlankDismissing) {
+          clearRetainFocus();
+          return;
+        }
         if (softKeyboardArmed) {
           softKeyboardArmed = false;
-          window.setTimeout(() => field.focus({ preventScroll: true }), 0);
+          window.clearTimeout(retainFocusTimer);
+          retainFocusTimer = window.setTimeout(() => {
+            retainFocusTimer = 0;
+            if (settingsBlankDismissing) return;
+            field.focus({ preventScroll: true });
+          }, 0);
           return;
         }
         syncSoftKeyboardVisibility();
@@ -3024,7 +3078,7 @@
           `开场现在以 <span class="mac-result-code">在 iPhone 上听写</span> 起头。`,
       };
 
-      // Non-demo submits: one offline tip instead of the demo completion block.
+      // Non-demo submits: short tip instead of the full demo completion block.
       const offlineTipCopy = {
         "en-US":
           "This terminal is a dummy. It can't really answer your questions or give a real reply.",
@@ -3164,11 +3218,10 @@
       function startWaitingState() {
         stopWaitingState();
         clearTerminalResult();
-        // Manual / non-demo submit: short offline beat, never the demo result body.
+        // Manual / non-demo submit: short tip beat; label matches the demo wait line.
         if (!demoRunning) {
           waitingStartedAt = performance.now();
-          macWaitingLabel.textContent =
-            selectedLocaleId === "zh-CN" ? "离线…" : "Offline…";
+          macWaitingLabel.textContent = waitingPhases[0].label;
           macWaitingTime.textContent = "0.0s";
           macWaitingSpinner.textContent = waitingFrames[0];
           macWaiting.classList.add("is-visible");
@@ -4409,10 +4462,10 @@
       syncPhoneScreenToImac();
       window.addEventListener("resize", () => {
         syncPhoneScreenToImac();
-        updateFieldOutline();
+        scheduleFieldOutline();
       });
       if (window.ResizeObserver) {
-        new ResizeObserver(updateFieldOutline).observe(fieldWrap);
+        new ResizeObserver(scheduleFieldOutline).observe(fieldWrap);
         const imacEl = document.querySelector(".imac");
         if (imacEl) new ResizeObserver(syncPhoneScreenToImac).observe(imacEl);
       }
