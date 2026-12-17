@@ -21,7 +21,8 @@ const features = t.features.items.map((item, index) => ({
 }));
 ---
 
-<div id="features" class="mt-24 scroll-mt-8">
+<!-- Narrow: fixed 64px under demo; desktop keeps mt-24. -->
+<div id="features" class="mt-16 md:mt-24 scroll-mt-8">
   <h2 class="text-4xl lg:text-5xl font-bold lg:tracking-tight">
     {t.features.title}
   </h2>

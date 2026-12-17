@@ -33,6 +33,7 @@ const demoSrc =
   <div class="hero-slot">
     <div class="hero-frame">
       <iframe
+        id="heroDemo"
         class="hero-demo"
         src={demoSrc}
         title={t.hero.demoLabel}
@@ -53,23 +54,9 @@ const demoSrc =
   .hero-frame {
     position: relative;
     width: 100%;
-    /* Tight to stage content; Features uses mt-24 to match Download spacing. */
-    aspect-ratio: 1100 / 900;
+    /* Fallback before embed reports content height; Features uses mt-24. */
+    aspect-ratio: 1100 / 960;
     overflow: hidden;
-  }
-
-  /* Mobile: terminal + phone + demo buttons stacked.
-     Terminal tiles full iframe width (AR 720×1000); phone/buttons keep width ratios.
-     Frame is taller so the full-width stack is not clipped. */
-  @media (max-width: 767px) {
-    .hero-frame {
-      aspect-ratio: 390 / 1280;
-      max-height: min(92vh, 1280px);
-    }
-
-    .hero-slot {
-      margin-top: 28px;
-    }
   }
 
   .hero-demo {
@@ -81,4 +68,60 @@ const demoSrc =
     border: 0;
     background: transparent;
   }
+
+  /* Mobile overrides must come after .hero-demo so position:static wins.
+     Absolute iframe + height:auto frame collapsed to ~0 and spilled over Features. */
+  @media (max-width: 767px) {
+    .hero-frame {
+      aspect-ratio: auto;
+      max-height: none;
+      height: auto;
+      overflow: visible;
+      /* Demo→Features gap is owned by #features margin; keep frame flush. */
+      margin-bottom: 0;
+    }
+
+    .hero-demo {
+      position: static;
+      inset: auto;
+      width: 100%;
+      /* Height from lob-demo-height; short min until first report (not 1100px). */
+      height: auto;
+      min-height: 480px;
+    }
+
+    .hero-slot {
+      margin-top: 28px;
+      margin-bottom: 0;
+    }
+  }
 </style>
+
+<script>
+  const demo = document.getElementById("heroDemo");
+  const frame = demo?.closest(".hero-frame");
+  if (demo instanceof HTMLIFrameElement) {
+    window.addEventListener("message", (event) => {
+      if (event.source !== demo.contentWindow) return;
+      const data = event.data;
+      if (!data || data.type !== "lob-demo-height") return;
+      const height = Number(data.height);
+      if (!(height > 0)) return;
+      const h = `${Math.ceil(height)}px`;
+      if (window.matchMedia("(max-width: 767px)").matches) {
+        demo.style.height = h;
+        if (frame instanceof HTMLElement) {
+          frame.style.height = "";
+          frame.style.aspectRatio = "";
+        }
+        return;
+      }
+      // Desktop: grow the frame so absolute iframe + demo buttons are not clipped.
+      demo.style.height = "";
+      if (frame instanceof HTMLElement) {
+        frame.style.aspectRatio = "auto";
+        frame.style.height = h;
+      }
+    });
+  }
+</script>

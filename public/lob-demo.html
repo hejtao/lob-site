@@ -125,14 +125,16 @@
          Class toggled in head + syncEmbedMobileClass(). */
       html.is-embed-mobile,
       html.is-embed-mobile body {
-        height: 100%;
-        min-height: 100%;
+        /* Height follows content; parent iframe sizes via postMessage (no nested scroll). */
+        height: auto;
+        min-height: 0;
       }
 
-      html.is-embed-mobile body {
-        /* Full-bleed — Terminal flush to top and sides. */
-        padding: 0 0 10px;
-        overflow: auto;
+      html.is-embed-mobile body,
+      html.is-embed.is-embed-mobile body {
+        /* Full-bleed — flush top/sides/bottom; override is-embed’s 24px bottom pad. */
+        padding: 0;
+        overflow: hidden;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -144,7 +146,7 @@
         max-width: 100%;
         min-width: 0;
         height: auto;
-        min-height: 100%;
+        min-height: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -155,16 +157,19 @@
       html.is-embed-mobile .imac {
         /* Lengths need units — unitless calc() makes width invalid and .iphone collapses to 0.
            Vertical stack: Terminal is always 100% wide (aspect locked). Phone and demo
-           buttons keep fixed width ratios to Terminal (500∶720 and 400∶720). One shared
+           Phone 50% / buttons 42% of Terminal. One shared
            --mac-scale = Terminal visual width / 720 drives .mac-window + chrome. */
         --mac-logical-w: 720px;
-        /* AR locked at 720×1000. aspect-ratio needs unitless numbers — px vars are ignored. */
-        --mac-logical-h: 1000px;
+        /* Height so phone-screen∶Terminal = 0.9∶1 (same as desktop).
+           phoneW=50%·720, artboard 361×730, screen-h 95.4388% →
+           terminalH = phoneScreenH/0.9 ≈ 772. aspect-ratio needs unitless numbers. */
+        --mac-logical-h: 772px;
         --mac-aspect-w: 720;
-        --mac-aspect-h: 1000;
+        --mac-aspect-h: 772;
         --mac-scale: 0.51;
-        --iphone-ref-w: 500px;
-        --demo-ref-w: 400px;
+        /* Phone = 50% of Terminal; demo buttons = 42% (302.4∶720). */
+        --iphone-ref-w: 360px;
+        --demo-ref-w: 302.4px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -182,7 +187,7 @@
         display: none !important;
       }
 
-      /* Top: Terminal tiles full stage width; aspect 720×1000 stays fixed. */
+      /* Top: Terminal tiles full stage width; aspect 720×772 (phone screen = 90% of Terminal). */
       html.is-embed-mobile .imac-screen {
         order: 1;
         position: relative !important;
@@ -217,28 +222,30 @@
       html.is-embed-mobile .mac-enter-key,
       html.is-embed-mobile .mac-hotkey-key,
       html.is-embed-mobile .mac-key-press-key {
-        font-size: 22px;
-        gap: 12px;
-        min-width: 108px;
-        padding: 11px 16px;
-        border-radius: 10px;
+        font-size: 26px;
+        gap: 14px;
+        min-width: 120px;
+        padding: 13px 18px;
+        border-radius: 12px;
       }
 
       html.is-embed-mobile .mac-enter-symbol,
       html.is-embed-mobile .mac-hotkey-key .mac-enter-symbol,
       html.is-embed-mobile .mac-key-press-key .mac-enter-symbol {
-        font-size: 26px;
+        font-size: 30px;
       }
 
       html.is-embed-mobile .mac-hotkey-key.is-square,
       html.is-embed-mobile .mac-key-press-key.is-square {
-        width: 48px;
-        height: 48px;
-        min-width: 48px;
+        width: 56px;
+        height: 56px;
+        min-width: 56px;
         padding: 0;
       }
 
-      /* Middle: iPhone — width stays 500∶720 of Terminal; artboard AR 361∶730 locked. */
+      /* Middle: iPhone — width stays 50% of Terminal (360∶720); artboard AR 361∶730 locked.
+         Top sits at ½ of Terminal height (pull up ½ of Terminal + cancel flex gap).
+         % margin is vs .imac width; Terminal height = width × aspectH/aspectW. */
       html.is-embed-mobile .iphone {
         --iphone-scale: 0.476;
         --iphone-logical-w: 361;
@@ -266,6 +273,9 @@
         flex: 0 0 auto;
         max-height: none;
         margin-inline: auto;
+        margin-top: calc(
+          -0.5 * 100% * var(--mac-aspect-h) / var(--mac-aspect-w) - 12px
+        );
         align-self: center;
       }
 
@@ -293,7 +303,7 @@
         box-shadow: none;
       }
 
-      /* Bottom: demo buttons — width 400∶720 of Terminal; padding/type via --mac-scale. */
+      /* Bottom: demo buttons — width 42% of Terminal (302.4∶720); padding/type via --mac-scale. */
       html.is-embed-mobile .demo-controls {
         order: 3;
         position: relative !important;
@@ -326,7 +336,7 @@
         width: 100%;
       }
 
-      /* Captions: left/top from placeDemoCaption*; 18px × --mac-scale. */
+      /* Captions: left/top from placeDemoCaption*; 22px × --mac-scale. */
       html.is-embed-mobile .demo-caption {
         position: absolute !important;
         left: 0;
@@ -335,8 +345,8 @@
         bottom: auto;
         z-index: 80;
         max-width: none;
-        font-size: calc(18px * var(--mac-scale));
-        gap: calc(6px * var(--mac-scale));
+        font-size: calc(22px * var(--mac-scale));
+        gap: calc(7px * var(--mac-scale));
         color: #ff3b30;
         pointer-events: none;
         white-space: nowrap;
@@ -354,23 +364,23 @@
       }
 
       html.is-embed-mobile .demo-caption::before {
-        width: calc(8px * var(--mac-scale));
-        height: calc(8px * var(--mac-scale));
+        width: calc(9px * var(--mac-scale));
+        height: calc(9px * var(--mac-scale));
       }
 
       /* Hotkey / toggle captions beside the phone. */
       html.is-embed-mobile .toggle-caption {
         display: flex;
         z-index: 80;
-        font-size: calc(18px * var(--mac-scale));
-        gap: calc(6px * var(--mac-scale));
+        font-size: calc(22px * var(--mac-scale));
+        gap: calc(7px * var(--mac-scale));
         max-width: min(46vw, 200px);
         white-space: normal;
       }
 
       html.is-embed-mobile .toggle-caption::before {
-        width: calc(8px * var(--mac-scale));
-        height: calc(8px * var(--mac-scale));
+        width: calc(9px * var(--mac-scale));
+        height: calc(9px * var(--mac-scale));
       }
 
       .stage {
@@ -870,8 +880,9 @@
 
       .mac-enter-key {
         position: absolute;
-        left: 87.5%;
-        top: 50%;
+        /* Centered in the Terminal; vertical at ⅜ window height. */
+        left: 50%;
+        top: 37.5%;
         z-index: 8;
         display: inline-flex;
         align-items: center;
@@ -888,7 +899,7 @@
           0 12px 28px rgba(0, 0, 0, 0.4);
         color: #f5f5f7;
         font: inherit;
-        font-size: calc(22px * var(--demo-chrome-scale));
+        font-size: calc(26px * var(--demo-chrome-scale));
         font-weight: 600;
         letter-spacing: -0.3px;
         line-height: 1;
@@ -907,15 +918,15 @@
       }
 
       .mac-enter-symbol {
-        font-size: calc(26px * var(--demo-chrome-scale));
+        font-size: calc(30px * var(--demo-chrome-scale));
         opacity: 0.9;
       }
 
       /* Same chrome as .mac-enter-key — two keys shown pressed together. */
       .mac-hotkey {
         position: absolute;
-        left: 96%;
-        top: 50%;
+        left: 50%;
+        top: 37.5%;
         z-index: 8;
         display: inline-flex;
         align-items: center;
@@ -926,7 +937,7 @@
         background: none;
         box-shadow: none;
         pointer-events: none;
-        transform: translate(-100%, -50%);
+        transform: translate(-50%, -50%);
         opacity: 0;
         visibility: hidden;
         transition: opacity 0.22s ease, visibility 0.22s ease;
@@ -948,7 +959,7 @@
           0 12px 28px rgba(0, 0, 0, 0.4);
         color: #f5f5f7;
         font: inherit;
-        font-size: calc(22px * var(--demo-chrome-scale));
+        font-size: calc(26px * var(--demo-chrome-scale));
         font-weight: 600;
         letter-spacing: -0.3px;
         line-height: 1;
@@ -958,21 +969,21 @@
 
       .mac-hotkey-key.is-square {
         min-width: 0;
-        width: calc(56px * var(--demo-chrome-scale));
-        height: calc(56px * var(--demo-chrome-scale));
+        width: calc(64px * var(--demo-chrome-scale));
+        height: calc(64px * var(--demo-chrome-scale));
         padding: 0;
       }
 
       .mac-hotkey-key .mac-enter-symbol {
-        font-size: calc(26px * var(--demo-chrome-scale));
+        font-size: calc(30px * var(--demo-chrome-scale));
         opacity: 0.9;
       }
 
       /* Key / chord press flash while typing in the focused Mac input. */
       .mac-key-press {
         position: absolute;
-        left: 96%;
-        top: 50%;
+        left: 50%;
+        top: 37.5%;
         z-index: 8;
         display: inline-flex;
         align-items: center;
@@ -983,7 +994,7 @@
         background: none;
         box-shadow: none;
         pointer-events: none;
-        transform: translate(-100%, -50%);
+        transform: translate(-50%, -50%);
         opacity: 0;
         visibility: hidden;
         transition: opacity 0.22s ease, visibility 0.22s ease;
@@ -994,8 +1005,8 @@
         align-items: center;
         justify-content: center;
         gap: calc(12px * var(--demo-chrome-scale));
-        min-width: calc(56px * var(--demo-chrome-scale));
-        min-height: calc(56px * var(--demo-chrome-scale));
+        min-width: calc(64px * var(--demo-chrome-scale));
+        min-height: calc(64px * var(--demo-chrome-scale));
         padding: calc(16px * var(--demo-chrome-scale))
           calc(22px * var(--demo-chrome-scale));
         border-radius: calc(14px * var(--demo-chrome-scale));
@@ -1006,7 +1017,7 @@
           0 12px 28px rgba(0, 0, 0, 0.4);
         color: #f5f5f7;
         font: inherit;
-        font-size: calc(22px * var(--demo-chrome-scale));
+        font-size: calc(26px * var(--demo-chrome-scale));
         font-weight: 600;
         letter-spacing: -0.3px;
         line-height: 1;
@@ -1015,14 +1026,14 @@
       }
 
       .mac-key-press-key.is-square {
-        width: calc(56px * var(--demo-chrome-scale));
-        height: calc(56px * var(--demo-chrome-scale));
-        min-width: calc(56px * var(--demo-chrome-scale));
+        width: calc(64px * var(--demo-chrome-scale));
+        height: calc(64px * var(--demo-chrome-scale));
+        min-width: calc(64px * var(--demo-chrome-scale));
         padding: 0;
       }
 
       .mac-key-press-key .mac-enter-symbol {
-        font-size: calc(26px * var(--demo-chrome-scale));
+        font-size: calc(30px * var(--demo-chrome-scale));
         opacity: 0.9;
       }
 
@@ -1683,7 +1694,7 @@
       .demo-caption {
         /* Desktop top set by placeDemoCaptionAtMacInput() — red-dot center on Mac input. */
         position: absolute;
-        left: calc(66% - 16px);
+        left: calc(54% - 16px);
         top: 0;
         z-index: 6;
         display: flex;
@@ -1695,24 +1706,24 @@
         background: none;
         color: #ff3b30;
         font: inherit;
-        font-size: calc(24px * var(--demo-chrome-scale));
+        font-size: calc(28px * var(--demo-chrome-scale));
         font-weight: 600;
         letter-spacing: -0.2px;
         line-height: 1.15;
         text-align: left;
         white-space: nowrap;
-        /* Pin red-dot center (0.42em margin + 5px radius) to `top`. */
-        transform: translateY(calc(-0.42em - 5px + 6px));
+        /* Pin red-dot center (0.42em margin + 5px radius) to `top`. Appear in place — no slide. */
+        transform: translateY(calc(-0.42em - 5px));
         opacity: 0;
         pointer-events: none;
-        transition: opacity 0.22s ease, transform 0.22s ease;
+        transition: none;
       }
 
       .demo-caption::before {
         content: "";
         flex: 0 0 auto;
-        width: calc(9px * var(--demo-chrome-scale));
-        height: calc(9px * var(--demo-chrome-scale));
+        width: calc(11px * var(--demo-chrome-scale));
+        height: calc(11px * var(--demo-chrome-scale));
         margin-top: 0.42em;
         border-radius: 50%;
         background: #ff3b30;
@@ -1720,7 +1731,6 @@
 
       .demo-caption.is-visible {
         opacity: 1;
-        transform: translateY(calc(-0.42em - 5px));
       }
 
       .return-block {
@@ -1743,7 +1753,7 @@
         padding: 0;
         color: #ff3b30;
         font: inherit;
-        font-size: calc(24px * var(--demo-chrome-scale));
+        font-size: calc(28px * var(--demo-chrome-scale));
         font-weight: 600;
         letter-spacing: -0.2px;
         line-height: 1.15;
@@ -1752,14 +1762,14 @@
         opacity: 0;
         pointer-events: none;
         transform: translateY(-50%);
-        transition: opacity 0.22s ease;
+        transition: none;
       }
 
       .toggle-caption::before {
         content: "";
         flex: 0 0 auto;
-        width: calc(9px * var(--demo-chrome-scale));
-        height: calc(9px * var(--demo-chrome-scale));
+        width: calc(11px * var(--demo-chrome-scale));
+        height: calc(11px * var(--demo-chrome-scale));
         margin-top: 0.42em;
         border-radius: 50%;
         background: #ff3b30;
@@ -2049,13 +2059,9 @@
           bottom: calc(16px + env(safe-area-inset-bottom, 0px));
           z-index: 60;
           max-width: min(72vw, 360px);
-          font-size: 26px;
+          font-size: 30px;
           transform: translateY(8px);
           color: #ff3b30;
-        }
-
-        html:not(.is-embed) .demo-caption.is-visible {
-          transform: translateY(0);
         }
 
         html:not(.is-embed) .iphone {
@@ -3966,9 +3972,9 @@
           demoCaption.style.right = "auto";
           demoCaption.style.top = `${Math.round(top)}px`;
           demoCaption.style.maxWidth = "";
-          // Nudge left so the leading red dot sits a bit further left in the field.
+          // Slightly left of the input midpoint (nudge right from the prior -72px).
           demoCaption.style.transform =
-            "translate(calc(-50% - 22px), calc(-0.42em - 5px))";
+            "translate(calc(-50% - 56px), calc(-0.42em - 5px))";
           return;
         }
         demoCaption.classList.remove("is-send-caption", "is-wrapped");
@@ -3995,23 +4001,38 @@
         const sendRect = sendBtn.getBoundingClientRect();
         if (imacRect.height < 2 || sendRect.height < 2) return;
         if (isEmbedMobileLayout()) {
-          // Above Send: pin red-dot center to Send text center (caption grows right).
-          const phone = document.querySelector(".iphone");
-          const phoneRect = phone ? phone.getBoundingClientRect() : null;
-          const maxW = phoneRect
-            ? Math.max(96, phoneRect.width * 0.92)
-            : sendRect.width * 2;
+          // Red-dot above Send center; caption grows right. One line unless wider
+          // than the Terminal window (not the phone).
+          const terminal = document.querySelector(".imac-screen");
+          const terminalRect = terminal
+            ? terminal.getBoundingClientRect()
+            : null;
+          const inset = terminalRect
+            ? Math.max(6, terminalRect.width * 0.02)
+            : 8;
+          const terminalLeft = terminalRect
+            ? terminalRect.left - imacRect.left
+            : 0;
+          const terminalRight = terminalRect
+            ? terminalLeft + terminalRect.width
+            : imacRect.width;
+          const sendCenterX =
+            sendRect.left - imacRect.left + sendRect.width / 2;
+          // Pin red-dot center on Send; half-dot nudge so the dot sits on the button.
+          const captionLeft = sendCenterX;
+          const maxW = Math.max(
+            96,
+            terminalRight - inset - captionLeft
+          );
           demoCaption.classList.add("is-send-caption");
           demoCaption.classList.remove("is-wrapped");
           demoCaption.style.whiteSpace = "nowrap";
-          demoCaption.style.left = `${Math.round(sendRect.left - imacRect.left + sendRect.width / 2)}px`;
+          demoCaption.style.left = `${Math.round(captionLeft)}px`;
           demoCaption.style.right = "auto";
           demoCaption.style.top = `${Math.round(sendRect.top - imacRect.top - 6)}px`;
           demoCaption.style.maxWidth = "none";
-          // ::before is 8px×mac-scale; shift left by half-dot so the dot sits on Send.
           demoCaption.style.transform =
-            "translate(calc(-4px * var(--mac-scale)), -100%)";
-          // Wrap only when the one-line caption exceeds available phone width.
+            "translate(calc(-4.5px * var(--mac-scale)), -100%)";
           requestAnimationFrame(() => {
             if (!demoCaption.classList.contains("is-send-caption")) return;
             const capW = demoCaption.getBoundingClientRect().width;
@@ -4482,13 +4503,14 @@
       }
 
       function estimatePressReturnDemoMs(sample) {
+        // Stop at result land — do not include afterResultMs linger or the ring
+        // still crawls after the demo looks finished.
         return (
           demoBeats.beforeToggleOnMs +
           demoBeats.afterToggleOnMs +
           estimateDictationMs(sample) +
           demoBeats.afterDictationMs +
-          estimateTerminalSendMs(sample, true) +
-          demoBeats.afterResultMs
+          estimateTerminalSendMs(sample, true)
         );
       }
 
@@ -4504,8 +4526,7 @@
           demoBeats.afterToggleOnMs +
           estimateDictationMs(sample) +
           demoBeats.afterDictationMs +
-          estimateTerminalSendMs(body || sample, false) +
-          demoBeats.afterResultMs
+          estimateTerminalSendMs(body || sample, false)
         );
       }
 
@@ -4645,7 +4666,7 @@
           await demoPause(demoBeats.afterDictationMs);
           await sendPhoneTextToTerminal(sample);
           throwIfDemoAborted();
-          await demoPause(demoBeats.afterResultMs);
+          // Progress done → exit immediately; finally re-enables the play buttons.
         } catch (error) {
           if (!isDemoAbortError(error)) throw error;
         } finally {
@@ -4680,7 +4701,7 @@
           // sendCaption: show beside Send as soon as the button presses down.
           await sendPhoneTextToTerminal(body, { sendCaption: true });
           throwIfDemoAborted();
-          await demoPause(demoBeats.afterResultMs);
+          // Progress done → exit immediately; finally re-enables the play buttons.
         } catch (error) {
           if (!isDemoAbortError(error)) throw error;
         } finally {
@@ -4814,6 +4835,35 @@
         );
       }
 
+      let embedHeightReportRaf = 0;
+      /** Tell the homepage hero iframe to grow so content is never clipped.
+          Always measure painted bottoms — scrollHeight leaves a width-dependent
+          gap above Features on narrow viewports. */
+      function reportEmbedHeight() {
+        if (window.self === window.top || !isEmbeddedDemo()) return;
+        cancelAnimationFrame(embedHeightReportRaf);
+        embedHeightReportRaf = requestAnimationFrame(() => {
+          const bodyRect = document.body.getBoundingClientRect();
+          let bottom = bodyRect.top;
+          // Stack / overlay pieces that define the visible demo bottom edge.
+          for (const sel of [
+            ".imac-screen",
+            ".iphone",
+            "#demoControls",
+            ".imac",
+          ]) {
+            const el = document.querySelector(sel);
+            if (!el) continue;
+            bottom = Math.max(bottom, el.getBoundingClientRect().bottom);
+          }
+          const padBottom =
+            parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
+          const height = Math.ceil(bottom - bodyRect.top + padBottom);
+          if (!(height > 0)) return;
+          parent.postMessage({ type: "lob-demo-height", height }, "*");
+        });
+      }
+
       let phoneImacSyncRaf = 0;
       function syncPhoneScreenToImac() {
         cancelAnimationFrame(phoneImacSyncRaf);
@@ -4842,11 +4892,11 @@
               const macLogicalW =
                 parseFloat(imacCs.getPropertyValue("--mac-logical-w")) || 720;
               const phoneRefW =
-                parseFloat(imacCs.getPropertyValue("--iphone-ref-w")) || 500;
+                parseFloat(imacCs.getPropertyValue("--iphone-ref-w")) || 360;
               // Terminal is CSS width:100% with locked aspect; scale from its visual width
               // only (do not height-fit — that shrinks Terminal below full width).
               const macLogicalH =
-                parseFloat(imacCs.getPropertyValue("--mac-logical-h")) || 1000;
+                parseFloat(imacCs.getPropertyValue("--mac-logical-h")) || 772;
               const terminalW = imacScreen.clientWidth || (stage ? stage.clientWidth : 0);
               const macScale =
                 terminalW > 2 && macLogicalW > 2 ? terminalW / macLogicalW : 1;
@@ -4883,9 +4933,8 @@
               } else {
                 iphone.style.removeProperty("--iphone-scale");
               }
-              // Near phone on-screen size (0.9 = slightly smaller than phone).
+              // Match desktop: Terminal visual type = phone on-screen type (1∶1).
               // .mac-window uses transform:scale(--mac-scale), so tokens = visual/macScale.
-              const macTypeScale = 0.9;
               const phoneEl = document.getElementById("phone");
               const pcs = phoneEl ? getComputedStyle(phoneEl) : null;
               for (const key of [
@@ -4908,10 +4957,11 @@
                 }
                 const tokenPx =
                   Math.round(
-                    ((layoutPx * iphoneScale * macTypeScale) / macScale) * 100
+                    ((layoutPx * iphoneScale) / macScale) * 100
                   ) / 100;
                 imacScreen.style.setProperty(key, `${tokenPx}px`);
               }
+              reportEmbedHeight();
             } else {
               iphone.style.width = "";
               iphone.style.maxWidth = "";
@@ -4999,6 +5049,7 @@
           if (demoCaption.classList.contains("is-visible")) {
             placeDemoCaption();
           }
+          reportEmbedHeight();
         });
       }
 
