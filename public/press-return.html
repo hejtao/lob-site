@@ -1067,11 +1067,17 @@
         animation: toggle-pulse 0.72s ease-out;
       }
 
-      .demo-run {
+      .demo-run-group {
         position: fixed;
         left: 16px;
         bottom: 16px;
         z-index: 50;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .demo-run {
         appearance: none;
         border: 0;
         border-radius: 10px;
@@ -1312,7 +1318,7 @@
           background: var(--bg);
         }
 
-        .demo-run {
+        .demo-run-group {
           left: 12px;
           bottom: calc(12px + env(safe-area-inset-bottom, 0px));
         }
@@ -1386,9 +1392,19 @@
     </style>
   </head>
   <body>
-    <button type="button" class="demo-run" id="runDemo" aria-label="Play Press Return demo">
-      Play demo
-    </button>
+    <div class="demo-run-group">
+      <button type="button" class="demo-run" id="runDemo" aria-label="Play Press Return demo">
+        Play return demo
+      </button>
+      <button
+        type="button"
+        class="demo-run"
+        id="runShortcutsDemo"
+        aria-label="Play Text Shortcuts send demo"
+      >
+        Play shortcuts demo
+      </button>
+    </div>
     <div class="stage">
     <div class="imac" aria-label="iMac">
       <img class="imac-frame" src="imac.svg" alt="" width="640" height="548" decoding="async" />
@@ -1566,7 +1582,7 @@
                 aria-label="Text Shortcuts"
               ></button>
             </div>
-            <div class="shortcut-summary" id="shortcutSummary">slash · / send · / clear</div>
+            <div class="shortcut-summary" id="shortcutSummary">Slash · / send · / clear</div>
             <button class="edit-link" type="button" id="edit" disabled aria-disabled="true">
               Edit Shortcuts
               <svg width="7" height="11" viewBox="0 0 7 11" fill="none" aria-hidden="true">
@@ -1662,11 +1678,11 @@
         const next = Boolean(on);
         const prev = button.getAttribute("aria-checked") === "true";
         button.setAttribute("aria-checked", String(next));
-        if (pulse && next && !prev && button === toggleReturn) {
+        if (pulse && next && !prev) {
           pulseToggle(button);
         }
-        if (announce && button === toggleReturn) {
-          return showToggleStateCaption(next);
+        if (announce) {
+          return showToggleStateCaption(next, toggleCaptionHoldMs, button);
         }
         return Promise.resolve();
       }
@@ -1691,16 +1707,23 @@
         "en-US": "Rewrite this in a warmer tone. Keep it under 80 words.",
         "zh-CN": "用更温暖的语气改写这段话，控制在 80 个词以内。",
       };
-      // Press Return demo script: dictate → turn ON → Send + result.
+      // Press Return demo script: turn ON → dictate → Send + result.
       const demoSamples = {
         "en-US": "Rewrite this in a warmer tone. Keep it under 80 words.",
         "zh-CN": "用更温暖的语气改写这段话，控制在 80 个词以内。",
       };
+      // Text Shortcuts demo: body + trailing "/ send" (only ON path).
+      const shortcutsDemoSamples = {
+        "en-US": "Write a warmer hero. / send",
+        "zh-CN": "写一句更温暖的标题。 / send",
+      };
       const demoBeats = {
         beforeToggleOnMs: 1000,
         afterToggleOnMs: 1000,
+        afterDictationMs: 600,
         afterResultMs: 1200,
       };
+      const toggleCaptionHoldMs = 2000;
       let demoRunning = false;
       let dictationTimer = 0;
       let dictationIndex = 0;
@@ -1739,9 +1762,12 @@
         field.focus();
         setListening(true);
 
-        // Pause before "." after "tone", and before "Keep it under 80 words."
-        const pauseBeforePeriod = dictationText.indexOf("tone.") + "tone".length;
+        // Optional beat pauses (only when the marker exists in this sample).
+        const toneAt = dictationText.indexOf("tone.");
+        const pauseBeforePeriod = toneAt >= 0 ? toneAt + "tone".length : -1;
         const pauseBeforeKeep = dictationText.indexOf("Keep it under 80 words.");
+        const sendAt = dictationText.lastIndexOf("/ send");
+        const pauseBeforeSend = sendAt >= 0 ? sendAt : -1;
         const tickMs = 42;
         const pauseMs = 700;
 
@@ -1759,7 +1785,9 @@
             return;
           }
           const delay =
-            dictationIndex === pauseBeforePeriod || dictationIndex === pauseBeforeKeep
+            dictationIndex === pauseBeforePeriod ||
+            dictationIndex === pauseBeforeKeep ||
+            dictationIndex === pauseBeforeSend
               ? pauseMs
               : tickMs;
           dictationTimer = window.setTimeout(tick, delay);
@@ -1769,15 +1797,58 @@
         return done;
       }
 
-      mic.addEventListener("click", () => {
+      let shortcutSendLock = false;
+
+      async function maybeApplyFieldShortcuts() {
+        if (demoRunning || terminalBusy || shortcutSendLock) return;
+        if (!isTextShortcutsOn()) return;
+        let value = field.value;
+        const slash = applySlashShortcut(value);
+        if (slash.triggered) {
+          value = slash.text;
+          field.value = value;
+          field.selectionStart = field.selectionEnd = value.length;
+        }
+        if (applyClearShortcut(value).triggered) {
+          field.value = "";
+          updateFieldOutline();
+          return;
+        }
+        if (!applySendShortcut(value).triggered) return;
+        shortcutSendLock = true;
+        try {
+          await sendFieldWithOptionalShortcut(value);
+        } finally {
+          shortcutSendLock = false;
+        }
+      }
+
+      mic.addEventListener("click", async () => {
         if (demoRunning) return;
         const listening = mic.getAttribute("aria-pressed") !== "true";
         if (listening) {
-          startDictationTyping();
+          await startDictationTyping();
+          if (demoRunning) return;
+          // Auto-run Text Shortcuts when the line ends with "/ clear" or "/ send".
+          await maybeApplyFieldShortcuts();
         } else {
           stopDictationTyping();
           setListening(false);
         }
+      });
+
+      // Typing "/ clear" or "/ send" in the field also runs when Text Shortcuts is on.
+      let fieldComposing = false;
+      field.addEventListener("compositionstart", () => {
+        fieldComposing = true;
+      });
+      field.addEventListener("compositionend", () => {
+        fieldComposing = false;
+        maybeApplyFieldShortcuts();
+      });
+      field.addEventListener("input", () => {
+        if (fieldComposing) return;
+        maybeApplyFieldShortcuts();
       });
 
       // Mirrors lob dictationLanguageMenu: Menu of display names + checkmark.
@@ -1992,7 +2063,7 @@
         macWaiting.classList.add("is-visible");
         macWindow.classList.add("is-waiting");
         if (demoCaption.classList.contains("is-visible")) {
-          placeDemoCaptionAtMacInput();
+          placeDemoCaption();
         }
 
         let frame = 0;
@@ -2029,6 +2100,10 @@
         );
       }
 
+      function isTextShortcutsOn() {
+        return toggleShortcuts.getAttribute("aria-checked") === "true";
+      }
+
       const demoCaption = document.getElementById("demoCaption");
       let demoCaptionTimer = 0;
       let demoCaptionDoneResolve = null;
@@ -2036,11 +2111,13 @@
       const captionCopy = {
         "en-US": {
           onSubmitted: "Return was pressed for you.",
+          sendTapped: "Send was tapped for you.",
           toggleOff: "OFF",
           toggleOn: "ON",
         },
         "zh-CN": {
           onSubmitted: "已经替你按了回车。",
+          sendTapped: "替你点了 Send",
           toggleOff: "OFF",
           toggleOn: "ON",
         },
@@ -2055,11 +2132,14 @@
       const iphoneRoot = document.querySelector(".iphone");
       let toggleCaptionTimer = 0;
       let toggleCaptionDoneResolve = null;
+      let toggleCaptionTarget = toggleReturn;
 
-      function placeToggleCaptionBesideButton() {
-        if (!iphoneRoot || !toggleReturn) return;
+      function placeToggleCaptionBesideButton(button = toggleCaptionTarget) {
+        const target = button || toggleReturn;
+        if (!iphoneRoot || !target) return;
+        toggleCaptionTarget = target;
         const phoneRect = iphoneRoot.getBoundingClientRect();
-        const toggleRect = toggleReturn.getBoundingClientRect();
+        const toggleRect = target.getBoundingClientRect();
         if (phoneRect.width < 2 || toggleRect.width < 2) return;
         const left = toggleRect.right - phoneRect.left + 8;
         const top = toggleRect.top + toggleRect.height / 2 - phoneRect.top;
@@ -2084,9 +2164,13 @@
         }, 220);
       }
 
-      const toggleCaptionHoldMs = 2000;
-
-      function showToggleStateCaption(on, holdMs = toggleCaptionHoldMs) {
+      function showToggleStateCaption(
+        on,
+        holdMs = toggleCaptionHoldMs,
+        button = toggleReturn
+      ) {
+        // Captions only during Play demo — not for manual taps.
+        if (!demoRunning) return Promise.resolve();
         return new Promise((resolve) => {
           if (toggleCaptionDoneResolve) {
             const prev = toggleCaptionDoneResolve;
@@ -2097,7 +2181,7 @@
           toggleCaptionDoneResolve = resolve;
           toggleCaption.hidden = false;
           toggleCaption.textContent = captionFor(on ? "toggleOn" : "toggleOff");
-          placeToggleCaptionBesideButton();
+          placeToggleCaptionBesideButton(button);
           toggleCaption.classList.remove("is-visible");
           void toggleCaption.offsetWidth;
           toggleCaption.classList.add("is-visible");
@@ -2105,6 +2189,56 @@
             hideToggleStateCaption();
           }, holdMs);
         });
+      }
+
+      // Only the last N characters (before the cursor / end) are scanned — mirrors Lob 2L window.
+      const shortcutWindowChars = 12;
+
+      /** Rightmost literal trigger hit inside the trailing window. */
+      function findShortcutHit(text, trigger) {
+        const s = String(text || "");
+        const t = String(trigger || "");
+        if (!s || !t) return null;
+        const windowStart = Math.max(0, s.length - shortcutWindowChars);
+        const windowText = s.slice(windowStart);
+        const local = windowText.lastIndexOf(t);
+        if (local < 0) return null;
+        const start = windowStart + local;
+        return { start, end: start + t.length };
+      }
+
+      /** Replace `Slash` with `/` when Text Shortcuts is on. */
+      function applySlashShortcut(rawText) {
+        const text = String(rawText || "");
+        if (!isTextShortcutsOn()) return { text, triggered: false };
+        const hit = findShortcutHit(text, "Slash");
+        if (!hit) return { text, triggered: false };
+        return {
+          text: text.slice(0, hit.start) + "/" + text.slice(hit.end),
+          triggered: true,
+        };
+      }
+
+      /** Clear the phone field when `/ clear` is in the trailing window. */
+      function applyClearShortcut(rawText) {
+        const text = String(rawText || "");
+        if (!isTextShortcutsOn()) return { triggered: false };
+        if (!findShortcutHit(text, "/ clear")) return { triggered: false };
+        return { triggered: true };
+      }
+
+      /** Strip `/ send` and send the remainder when Text Shortcuts is on. */
+      function applySendShortcut(rawText) {
+        const text = String(rawText || "");
+        if (!isTextShortcutsOn()) {
+          return { body: text.trim(), triggered: false };
+        }
+        const hit = findShortcutHit(text, "/ send");
+        if (!hit) return { body: text.trim(), triggered: false };
+        return {
+          body: (text.slice(0, hit.start) + text.slice(hit.end)).trim(),
+          triggered: true,
+        };
       }
 
       const macEnterKey = document.getElementById("macEnterKey");
@@ -2116,17 +2250,25 @@
         macEnterKey.classList.remove("is-visible");
       }
 
-      function flashMacEnterKey() {
-        // Stay visible until hideDemoCaption / hideMacEnterKey — same 5s clock as caption.
+      function flashMacEnterKey(holdMs) {
+        const visibleMs =
+          holdMs != null ? holdMs : demoRunning ? captionHoldMs : 1000;
         window.clearTimeout(macEnterKeyTimer);
         macEnterKey.classList.add("is-visible");
+        // Own hide clock so Enter still dismisses when demo captions are skipped.
+        macEnterKeyTimer = window.setTimeout(() => {
+          hideMacEnterKey();
+        }, visibleMs);
       }
+
+      let demoCaptionAnchor = "macInput";
 
       function placeDemoCaptionAtMacInput() {
         const imac = document.querySelector(".imac");
         const macInput = document.getElementById("macInput");
         if (!imac || !macInput || !demoCaption) return;
         if (window.matchMedia("(max-width: 430px)").matches) {
+          demoCaption.style.left = "";
           demoCaption.style.top = "";
           return;
         }
@@ -2134,7 +2276,30 @@
         const inputRect = macInput.getBoundingClientRect();
         if (imacRect.height < 2 || inputRect.height < 2) return;
         const top = inputRect.top + inputRect.height / 2 - imacRect.top;
+        demoCaption.style.left = "";
         demoCaption.style.top = `${Math.round(top)}px`;
+      }
+
+      function placeDemoCaptionBesideSend() {
+        const imac = document.querySelector(".imac");
+        if (!imac || !sendBtn || !demoCaption) return;
+        if (window.matchMedia("(max-width: 430px)").matches) {
+          demoCaption.style.left = "";
+          demoCaption.style.top = "";
+          return;
+        }
+        const imacRect = imac.getBoundingClientRect();
+        const sendRect = sendBtn.getBoundingClientRect();
+        if (imacRect.height < 2 || sendRect.height < 2) return;
+        const left = sendRect.right - imacRect.left + 8;
+        const top = sendRect.top + sendRect.height / 2 - imacRect.top;
+        demoCaption.style.left = `${Math.round(left)}px`;
+        demoCaption.style.top = `${Math.round(top)}px`;
+      }
+
+      function placeDemoCaption() {
+        if (demoCaptionAnchor === "send") placeDemoCaptionBesideSend();
+        else placeDemoCaptionAtMacInput();
       }
 
       function hideDemoCaption() {
@@ -2151,12 +2316,16 @@
           if (!demoCaption.classList.contains("is-visible")) {
             demoCaption.hidden = true;
             demoCaption.textContent = "";
+            demoCaption.style.left = "";
             demoCaption.style.top = "";
+            demoCaptionAnchor = "macInput";
           }
         }, 220);
       }
 
-      function showDemoCaption(message, holdMs = captionHoldMs) {
+      function showDemoCaption(message, holdMs = captionHoldMs, anchor = "macInput") {
+        // Captions only during Play demo — not for manual Send / shortcuts.
+        if (!demoRunning) return Promise.resolve();
         return new Promise((resolve) => {
           if (demoCaptionDoneResolve) {
             const prev = demoCaptionDoneResolve;
@@ -2165,9 +2334,10 @@
           }
           window.clearTimeout(demoCaptionTimer);
           demoCaptionDoneResolve = resolve;
+          demoCaptionAnchor = anchor === "send" ? "send" : "macInput";
           demoCaption.hidden = false;
           demoCaption.textContent = message;
-          placeDemoCaptionAtMacInput();
+          placeDemoCaption();
           demoCaption.classList.remove("is-visible");
           void demoCaption.offsetWidth;
           demoCaption.classList.add("is-visible");
@@ -2181,7 +2351,7 @@
       let sendPressTimer = 0;
       let sendPressDoneResolve = null;
 
-      function flashSendButton(holdMs = 420) {
+      function flashSendButton(holdMs = 300) {
         return new Promise((resolve) => {
           if (!sendBtn) {
             resolve();
@@ -2205,13 +2375,16 @@
         });
       }
 
-      async function sendPhoneTextToTerminal(rawText) {
+      async function sendPhoneTextToTerminal(rawText, { sendCaption = false } = {}) {
         const text = String(rawText || "").trim();
         if (!text || terminalBusy) return false;
 
         const pressReturn = isPressReturnOn();
         terminalBusy = true;
-        // Press first; clear + send only after the button pops back up.
+        // Caption appears as soon as Send is pressed; clear + send after it pops up.
+        if (sendCaption) {
+          showDemoCaption(captionFor("sendTapped"), captionHoldMs, "send");
+        }
         await flashSendButton();
         if (!terminalBusy) return false;
 
@@ -2221,7 +2394,9 @@
         clearTerminalResult();
         setTokenUsageK(0);
         field.value = "";
-        macInputText.textContent = "";
+        // Press Return off: append onto whatever is already in the Mac input.
+        const existing = pressReturn ? "" : String(macInputText.textContent || "");
+        if (pressReturn) macInputText.textContent = "";
         macInput.classList.add("is-receiving");
         macInput.classList.remove("is-sending");
 
@@ -2231,13 +2406,13 @@
           // Type into the Terminal input; only submit (Return) when the toggle is on.
           terminalSendTimer = window.setInterval(() => {
             i += 1;
-            macInputText.textContent = text.slice(0, i);
+            macInputText.textContent = existing + text.slice(0, i);
             if (i >= text.length) {
               window.clearInterval(terminalSendTimer);
               terminalSendTimer = 0;
               macInput.classList.remove("is-receiving");
               if (!pressReturn) {
-                // Toggle off: text lands in the Mac input only — no Return, no caption.
+                // Toggle off: text stays appended in the Mac input — no Return.
                 terminalBusy = false;
                 resolve(true);
                 return;
@@ -2262,14 +2437,44 @@
         });
       }
 
+      async function sendFieldWithOptionalShortcut(rawText) {
+        const applied = applySendShortcut(rawText);
+        if (applied.triggered) {
+          field.value = applied.body;
+          // "/ send" alone still taps Send (press + caption); body text is optional.
+          if (!applied.body) {
+            if (demoRunning || terminalBusy) return false;
+            terminalBusy = true;
+            if (!isPressReturnOn()) {
+              showDemoCaption(captionFor("sendTapped"), captionHoldMs, "send");
+            }
+            await flashSendButton();
+            if (!terminalBusy) return false;
+            field.value = "";
+            terminalBusy = false;
+            return true;
+          }
+          return sendPhoneTextToTerminal(applied.body, {
+            sendCaption: !isPressReturnOn(),
+          });
+        }
+        const text = String(rawText || "").trim();
+        if (!text) return false;
+        return sendPhoneTextToTerminal(text);
+      }
+
       sendBtn.addEventListener("click", () => {
         if (demoRunning) return;
-        const text = field.value.trim();
-        if (!text) return;
-        sendPhoneTextToTerminal(text);
+        sendFieldWithOptionalShortcut(field.value);
       });
 
       const runDemoBtn = document.getElementById("runDemo");
+      const runShortcutsDemoBtn = document.getElementById("runShortcutsDemo");
+
+      function setDemoButtonsDisabled(disabled) {
+        runDemoBtn.disabled = disabled;
+        runShortcutsDemoBtn.disabled = disabled;
+      }
 
       function demoPause(ms) {
         return new Promise((resolve) => window.setTimeout(resolve, ms));
@@ -2277,6 +2482,10 @@
 
       function demoLocaleSamples() {
         return demoSamples[selectedLocaleId] || demoSamples["en-US"];
+      }
+
+      function shortcutsLocaleSample() {
+        return shortcutsDemoSamples[selectedLocaleId] || shortcutsDemoSamples["en-US"];
       }
 
       async function resetDemoStage() {
@@ -2315,31 +2524,66 @@
       async function runPressReturnDemo() {
         if (demoRunning) return;
         demoRunning = true;
-        runDemoBtn.disabled = true;
+        setDemoButtonsDisabled(true);
         try {
           await resetDemoStage();
-
-          const sample = demoLocaleSamples();
-
-          // Dictate first while Press Return is still off.
-          await startDictationTyping(sample);
           await demoPause(demoBeats.beforeToggleOnMs);
 
-          // Turn Press Return ON (pulse + On caption); don't wait for caption hold.
+          // Turn Press Return ON first (pulse + On caption); don't wait for caption hold.
           setToggleChecked(toggleReturn, true, { pulse: true, announce: true });
           await demoPause(demoBeats.afterToggleOnMs);
 
-          // Send with Press Return ON → submit + result.
+          const sample = demoLocaleSamples();
+
+          // Dictate, then Send with Press Return ON → submit + result.
+          await startDictationTyping(sample);
+          await demoPause(demoBeats.afterDictationMs);
           await sendPhoneTextToTerminal(sample);
           await demoPause(demoBeats.afterResultMs);
         } finally {
           demoRunning = false;
-          runDemoBtn.disabled = false;
+          setDemoButtonsDisabled(false);
+        }
+      }
+
+      async function runShortcutsDemo() {
+        if (demoRunning) return;
+        demoRunning = true;
+        setDemoButtonsDisabled(true);
+        try {
+          await resetDemoStage();
+          await demoPause(demoBeats.beforeToggleOnMs);
+
+          // Press Return stays off; only Text Shortcuts ON.
+          await setToggleChecked(toggleShortcuts, true, {
+            pulse: true,
+            announce: true,
+          });
+          await demoPause(demoBeats.afterToggleOnMs);
+
+          const sample = shortcutsLocaleSample();
+          await startDictationTyping(sample);
+          await demoPause(demoBeats.afterDictationMs);
+
+          const applied = applySendShortcut(field.value);
+          const body = applied.triggered ? applied.body : String(field.value || "").trim();
+          if (!body) return;
+          field.value = body;
+          // sendCaption: show beside Send as soon as the button presses down.
+          await sendPhoneTextToTerminal(body, { sendCaption: true });
+          await demoPause(demoBeats.afterResultMs);
+        } finally {
+          demoRunning = false;
+          setDemoButtonsDisabled(false);
         }
       }
 
       runDemoBtn.addEventListener("click", () => {
         runPressReturnDemo();
+      });
+
+      runShortcutsDemoBtn.addEventListener("click", () => {
+        runShortcutsDemo();
       });
 
       let phoneImacSyncRaf = 0;
@@ -2356,6 +2600,7 @@
             iphone.style.top = "";
             iphone.style.width = "";
             iphone.style.removeProperty("--iphone-scale");
+            demoCaption.style.left = "";
             demoCaption.style.top = "";
             return;
           }
@@ -2416,7 +2661,7 @@
             placeToggleCaptionBesideButton();
           }
           if (demoCaption.classList.contains("is-visible")) {
-            placeDemoCaptionAtMacInput();
+            placeDemoCaption();
           }
         });
       }
