@@ -1239,12 +1239,20 @@
         letter-spacing: -0.41px;
         line-height: 1.29;
         cursor: pointer;
-        transition: opacity 0.12s ease, background 0.12s ease;
+        transition:
+          background 0.14s ease,
+          transform 0.14s ease,
+          box-shadow 0.14s ease,
+          filter 0.14s ease;
       }
 
-      .send:active {
-        opacity: 0.85;
-        background: var(--blue-press);
+      .send:active,
+      .send.is-pressed {
+        opacity: 1;
+        background: #005bb5;
+        transform: scale(0.96);
+        box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28);
+        filter: brightness(0.82);
       }
 
       .home-indicator {
@@ -1683,15 +1691,14 @@
         "en-US": "Rewrite this in a warmer tone. Keep it under 80 words.",
         "zh-CN": "用更温暖的语气改写这段话，控制在 80 个词以内。",
       };
-      // Press Return demo script: turn ON, then dictate + Send + result.
+      // Press Return demo script: dictate → turn ON → Send + result.
       const demoSamples = {
         "en-US": "Rewrite this in a warmer tone. Keep it under 80 words.",
         "zh-CN": "用更温暖的语气改写这段话，控制在 80 个词以内。",
       };
       const demoBeats = {
         beforeToggleOnMs: 1000,
-        afterToggleOnMs: 900,
-        beforeOnSendMs: 400,
+        afterToggleOnMs: 1000,
         afterResultMs: 1200,
       };
       let demoRunning = false;
@@ -2170,12 +2177,44 @@
         });
       }
 
-      function sendPhoneTextToTerminal(rawText) {
+      const sendBtn = document.getElementById("send");
+      let sendPressTimer = 0;
+      let sendPressDoneResolve = null;
+
+      function flashSendButton(holdMs = 420) {
+        return new Promise((resolve) => {
+          if (!sendBtn) {
+            resolve();
+            return;
+          }
+          window.clearTimeout(sendPressTimer);
+          if (sendPressDoneResolve) {
+            const prev = sendPressDoneResolve;
+            sendPressDoneResolve = null;
+            prev();
+          }
+          sendPressDoneResolve = resolve;
+          sendBtn.classList.add("is-pressed");
+          sendPressTimer = window.setTimeout(() => {
+            sendBtn.classList.remove("is-pressed");
+            sendPressTimer = 0;
+            const done = sendPressDoneResolve;
+            sendPressDoneResolve = null;
+            if (done) done();
+          }, holdMs);
+        });
+      }
+
+      async function sendPhoneTextToTerminal(rawText) {
         const text = String(rawText || "").trim();
-        if (!text || terminalBusy) return Promise.resolve(false);
+        if (!text || terminalBusy) return false;
 
         const pressReturn = isPressReturnOn();
         terminalBusy = true;
+        // Press first; clear + send only after the button pops back up.
+        await flashSendButton();
+        if (!terminalBusy) return false;
+
         stopDictationTyping();
         setListening(false);
         stopWaitingState();
@@ -2223,7 +2262,7 @@
         });
       }
 
-      document.getElementById("send").addEventListener("click", () => {
+      sendBtn.addEventListener("click", () => {
         if (demoRunning) return;
         const text = field.value.trim();
         if (!text) return;
@@ -2243,6 +2282,14 @@
       async function resetDemoStage() {
         stopDictationTyping();
         setListening(false);
+        window.clearTimeout(sendPressTimer);
+        sendPressTimer = 0;
+        if (sendBtn) sendBtn.classList.remove("is-pressed");
+        if (sendPressDoneResolve) {
+          const done = sendPressDoneResolve;
+          sendPressDoneResolve = null;
+          done();
+        }
         window.clearInterval(terminalSendTimer);
         terminalSendTimer = 0;
         terminalBusy = false;
@@ -2271,17 +2318,18 @@
         runDemoBtn.disabled = true;
         try {
           await resetDemoStage();
-          await demoPause(demoBeats.beforeToggleOnMs);
-
-          // Turn Press Return ON (pulse) and announce On near the toggle.
-          await setToggleChecked(toggleReturn, true, { pulse: true, announce: true });
-          await demoPause(demoBeats.afterToggleOnMs);
 
           const sample = demoLocaleSamples();
 
-          // Dictate, Send with Press Return ON → submit + result.
+          // Dictate first while Press Return is still off.
           await startDictationTyping(sample);
-          await demoPause(demoBeats.beforeOnSendMs);
+          await demoPause(demoBeats.beforeToggleOnMs);
+
+          // Turn Press Return ON (pulse + On caption); don't wait for caption hold.
+          setToggleChecked(toggleReturn, true, { pulse: true, announce: true });
+          await demoPause(demoBeats.afterToggleOnMs);
+
+          // Send with Press Return ON → submit + result.
           await sendPhoneTextToTerminal(sample);
           await demoPause(demoBeats.afterResultMs);
         } finally {
