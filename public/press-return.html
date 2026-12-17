@@ -60,7 +60,8 @@
         min-height: 100dvh;
         display: grid;
         place-items: center;
-        padding: 24px 12px;
+        /* Extra bottom room for demo controls under the iMac. */
+        padding: 24px 12px 88px;
       }
 
       .stage {
@@ -68,6 +69,7 @@
         align-items: center;
         justify-content: center;
         width: min(100%, 1100px);
+        position: relative;
       }
 
       .iphone {
@@ -83,7 +85,8 @@
         width: calc(var(--phone-w) / 0.288446 * var(--iphone-scale));
         max-width: none;
         aspect-ratio: 1114 / 1080;
-        pointer-events: auto;
+        /* Let clicks pass through empty artboard padding onto the Mac underneath. */
+        pointer-events: none;
       }
 
       .iphone-frame {
@@ -119,6 +122,7 @@
         overflow: hidden;
         border-radius: 12.5% / 6.5%;
         background: var(--bg);
+        pointer-events: auto;
       }
 
       .imac {
@@ -398,6 +402,8 @@
       }
 
       .mac-composer {
+        position: relative;
+        z-index: 2;
         flex: 0 0 auto;
         padding: 6px 14px 6px;
       }
@@ -412,6 +418,7 @@
 
       .mac-input {
         position: relative;
+        width: 100%;
         min-height: 32px;
         border: 1px solid #46464d;
         border-radius: 6px;
@@ -421,6 +428,8 @@
         gap: 6px;
         color: #c1c1c1;
         background: #141414;
+        cursor: text;
+        outline: none;
       }
 
       .mac-input.is-receiving {
@@ -435,6 +444,38 @@
         font-weight: 600;
       }
 
+      .mac-input-fill {
+        position: relative;
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 1.2em;
+        align-self: stretch;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* Invisible native field so Mac input gets the same keys / IME as the phone. */
+      .mac-input-native {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        opacity: 0;
+        color: transparent;
+        caret-color: transparent;
+        background: transparent;
+        resize: none;
+        outline: none;
+        font: inherit;
+        line-height: 1.2;
+        overflow: hidden;
+        z-index: 1;
+      }
+
       .mac-input-text {
         color: #c1c1c1;
         white-space: pre-wrap;
@@ -442,6 +483,7 @@
       }
 
       .mac-input-cursor {
+        display: block;
         width: 10px;
         height: 20px;
         background: #c1c1c1;
@@ -475,6 +517,7 @@
         font-size: var(--text-subheadline);
         line-height: 1;
         white-space: nowrap;
+        pointer-events: none;
       }
 
       .mac-footer {
@@ -535,7 +578,8 @@
       }
 
       .mac-enter-key.is-visible,
-      .mac-hotkey.is-visible {
+      .mac-hotkey.is-visible,
+      .mac-key-press.is-visible {
         opacity: 1;
         visibility: visible;
       }
@@ -597,6 +641,63 @@
       }
 
       .mac-hotkey-key .mac-enter-symbol {
+        font-size: 26px;
+        opacity: 0.9;
+      }
+
+      /* Key / chord press flash while typing in the focused Mac input. */
+      .mac-key-press {
+        position: absolute;
+        left: 96%;
+        top: 50%;
+        z-index: 8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        pointer-events: none;
+        transform: translate(-100%, -50%);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.22s ease, visibility 0.22s ease;
+      }
+
+      .mac-key-press-key {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        min-width: 56px;
+        min-height: 56px;
+        padding: 16px 22px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: linear-gradient(180deg, #3a3a3e 0%, #2a2a2e 100%);
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.12) inset,
+          0 12px 28px rgba(0, 0, 0, 0.4);
+        color: #f5f5f7;
+        font: inherit;
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: -0.3px;
+        line-height: 1;
+        text-transform: none;
+        box-sizing: border-box;
+      }
+
+      .mac-key-press-key.is-square {
+        width: 56px;
+        height: 56px;
+        min-width: 56px;
+        padding: 0;
+      }
+
+      .mac-key-press-key .mac-enter-symbol {
         font-size: 26px;
         opacity: 0.9;
       }
@@ -1124,14 +1225,19 @@
         animation: toggle-pulse 0.72s ease-out;
       }
 
-      .demo-run-group {
-        position: fixed;
-        left: 16px;
-        bottom: 16px;
+      /* Progress ring + vertical button stack under the Mac. */
+      .demo-controls {
+        position: absolute;
         z-index: 50;
+        pointer-events: none;
+      }
+
+      .demo-run-stack {
         display: flex;
-        flex-wrap: wrap;
+        flex-direction: column;
+        align-items: stretch;
         gap: 8px;
+        pointer-events: auto;
       }
 
       .demo-run {
@@ -1147,6 +1253,7 @@
         letter-spacing: -0.2px;
         cursor: pointer;
         box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+        white-space: nowrap;
       }
 
       .demo-run:disabled {
@@ -1155,6 +1262,90 @@
       }
 
       .demo-run:active:not(:disabled) {
+        opacity: 0.85;
+      }
+
+      .demo-progress {
+        position: absolute;
+        right: calc(100% + 10px);
+        top: 0;
+        width: 28px;
+        height: 28px;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+        pointer-events: none;
+        visibility: hidden;
+      }
+
+      .demo-progress.is-visible {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      .demo-progress svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+      }
+
+      .demo-progress-track {
+        fill: none;
+        stroke: rgba(23, 23, 25, 0.16);
+        stroke-width: 3;
+      }
+
+      .demo-progress-bar {
+        fill: none;
+        stroke: #171719;
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-dasharray: 100;
+        stroke-dashoffset: 100;
+      }
+
+      .demo-playback {
+        position: absolute;
+        left: calc(100% + 10px);
+        top: 0;
+        display: none;
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+        pointer-events: auto;
+      }
+
+      .demo-controls.is-playing .demo-playback {
+        display: flex;
+      }
+
+      .demo-playback-btn {
+        appearance: none;
+        border: 0;
+        border-radius: 999px;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        display: inline-grid;
+        place-items: center;
+        background: #fff;
+        color: #171719;
+        cursor: pointer;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+      }
+
+      .demo-playback-btn svg {
+        display: block;
+        width: 14px;
+        height: 14px;
+      }
+
+      .demo-playback-btn:disabled {
+        opacity: 0.38;
+        cursor: not-allowed;
+      }
+
+      .demo-playback-btn:active:not(:disabled) {
         opacity: 0.85;
       }
 
@@ -1324,6 +1515,8 @@
         place-items: center;
         flex: 0 0 auto;
         padding-bottom: 8px;
+        position: relative;
+        z-index: 26;
       }
 
       .home-indicator span {
@@ -1331,6 +1524,107 @@
         height: 5px;
         border-radius: 999px;
         background: #000;
+      }
+
+      /* iOS-style soft keyboard — shown while the phone field is focused. */
+      .soft-keyboard {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 25;
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+        padding: 10px 5px 34px;
+        background: #d1d3d9;
+        user-select: none;
+      }
+
+      .phone.keyboard-open .soft-keyboard {
+        display: flex;
+      }
+
+      /* Keyboard mode: plain rectangular field, no mic/lang notch; Send sits above keys. */
+      .phone.keyboard-open .app {
+        /* Keep Send just above the keyboard top edge. */
+        padding-bottom: calc(var(--keyboard-h, 250px) + 2px);
+      }
+
+      /* Only mic / language / notch go away; settings chrome stays. */
+      .phone.keyboard-open .dictation-chrome {
+        display: none;
+      }
+
+      .phone.keyboard-open .field-wrap {
+        flex: 1 1 auto;
+        min-height: 72px;
+      }
+
+      .phone.keyboard-open .field {
+        padding-bottom: 10px;
+      }
+
+      .soft-keyboard-row {
+        display: flex;
+        justify-content: center;
+        gap: 6px;
+      }
+
+      .soft-key {
+        appearance: none;
+        border: 0;
+        margin: 0;
+        min-width: 32px;
+        height: 42px;
+        padding: 0 4px;
+        border-radius: 5px;
+        background: #fff;
+        color: #000;
+        font: inherit;
+        font-size: 22px;
+        font-weight: 400;
+        line-height: 1;
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+        cursor: pointer;
+        flex: 0 0 auto;
+      }
+
+      .soft-key:active {
+        background: #b5b8bf;
+      }
+
+      .soft-key.is-wide {
+        min-width: 42px;
+        font-size: 16px;
+        font-weight: 500;
+      }
+
+      .soft-key.is-space {
+        flex: 1 1 auto;
+        max-width: 220px;
+        font-size: 16px;
+      }
+
+      .soft-key.is-return {
+        min-width: 74px;
+        background: #007aff;
+        color: #fff;
+        font-size: 16px;
+        font-weight: 500;
+      }
+
+      .soft-key.is-return:active {
+        background: #0066d6;
+      }
+
+      .soft-key.is-shift.is-on {
+        background: #000;
+        color: #fff;
+      }
+
+      .soft-keyboard.is-shift .soft-key[data-key] {
+        text-transform: uppercase;
       }
 
       .toast {
@@ -1375,9 +1669,13 @@
           background: var(--bg);
         }
 
-        .demo-run-group {
+        .demo-controls {
+          position: fixed;
           left: 12px;
+          right: auto;
+          top: auto !important;
           bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+          transform: none !important;
         }
 
         .stage {
@@ -1449,29 +1747,82 @@
     </style>
   </head>
   <body>
-    <div class="demo-run-group">
-      <button type="button" class="demo-run" id="runDemo" aria-label="Play Press Return demo">
-        Play return demo
-      </button>
-      <button
-        type="button"
-        class="demo-run"
-        id="runShortcutsDemo"
-        aria-label="Play Text Shortcuts send demo"
-      >
-        Play shortcuts demo
-      </button>
-      <button
-        type="button"
-        class="demo-run"
-        id="runHotkeyDemo"
-        aria-label="Play Mac Control D hotkey demo"
-      >
-        Play hotkey demo
-      </button>
-    </div>
     <div class="stage">
     <div class="imac" aria-label="iMac">
+      <div class="demo-controls" id="demoControls">
+        <div
+          class="demo-progress"
+          id="demoProgress"
+          role="progressbar"
+          aria-label="Demo progress"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          aria-hidden="true"
+        >
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="demo-progress-track" cx="18" cy="18" r="15.9155"></circle>
+            <circle
+              class="demo-progress-bar"
+              id="demoProgressBar"
+              cx="18"
+              cy="18"
+              r="15.9155"
+            ></circle>
+          </svg>
+        </div>
+        <div class="demo-run-stack" id="demoRunStack">
+          <button type="button" class="demo-run" id="runDemo" aria-label="Play Press Return demo">
+            Play return demo
+          </button>
+          <button
+            type="button"
+            class="demo-run"
+            id="runShortcutsDemo"
+            aria-label="Play Text Shortcuts send demo"
+          >
+            Play shortcuts demo
+          </button>
+          <button
+            type="button"
+            class="demo-run"
+            id="runHotkeyDemo"
+            aria-label="Play Mac Control D hotkey demo"
+          >
+            Play hotkey demo
+          </button>
+        </div>
+        <div class="demo-playback" id="demoPlayback" aria-label="Demo playback controls">
+          <button type="button" class="demo-playback-btn" id="demoPauseBtn" aria-label="暂停" title="暂停">
+            <svg viewBox="0 0 14 14" aria-hidden="true">
+              <rect x="3" y="2" width="3" height="10" rx="0.8" fill="currentColor" />
+              <rect x="8" y="2" width="3" height="10" rx="0.8" fill="currentColor" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="demo-playback-btn"
+            id="demoResumeBtn"
+            aria-label="继续"
+            title="继续"
+            disabled
+          >
+            <svg viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M4 2.2v9.6L12 7 4 2.2Z" fill="currentColor" />
+            </svg>
+          </button>
+          <button type="button" class="demo-playback-btn" id="demoExitBtn" aria-label="退出" title="退出">
+            <svg viewBox="0 0 14 14" aria-hidden="true">
+              <path
+                d="M3.2 3.2 10.8 10.8M10.8 3.2 3.2 10.8"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
       <img class="imac-frame" src="imac.svg" alt="" width="640" height="548" decoding="async" />
       <div class="imac-screen">
         <div class="mac-window" aria-label="grok cat window">
@@ -1503,10 +1854,25 @@
               <span class="mac-waiting-time" id="macWaitingTime">0.0s</span>
             </div>
             <div class="mac-composer">
-              <div class="mac-input" id="macInput" aria-label="Command input">
+              <div
+                class="mac-input"
+                id="macInput"
+                role="textbox"
+                aria-label="Command input"
+                tabindex="0"
+              >
                 <span class="mac-input-prompt">›</span>
-                <span class="mac-input-text" id="macInputText"></span>
-                <span class="mac-input-cursor" aria-hidden="true"></span>
+                <span class="mac-input-fill">
+                  <textarea
+                    class="mac-input-native"
+                    id="macInputNative"
+                    rows="1"
+                    spellcheck="false"
+                    aria-label="Command input"
+                  ></textarea>
+                  <span class="mac-input-text" id="macInputText"></span>
+                  <span class="mac-input-cursor" aria-hidden="true"></span>
+                </span>
                 <span class="mac-input-badge">Auto · always-approve</span>
               </div>
             </div>
@@ -1523,6 +1889,7 @@
             <span>return</span>
             <span class="mac-enter-symbol">⏎</span>
           </div>
+          <div class="mac-key-press" id="macKeyPress" aria-hidden="true"></div>
           <div class="mac-hotkey" id="macHotkey" aria-hidden="true">
             <span class="mac-hotkey-key">
               <span>control</span>
@@ -1589,7 +1956,15 @@
           <svg class="field-outline" id="fieldOutline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <path id="fieldPath" vector-effect="non-scaling-stroke"></path>
           </svg>
-          <textarea class="field" id="field" spellcheck="false" placeholder=""></textarea>
+          <textarea
+            class="field"
+            id="field"
+            spellcheck="false"
+            placeholder=""
+            inputmode="none"
+            autocomplete="off"
+            autocapitalize="off"
+          ></textarea>
           <div class="dictation-chrome">
             <!-- Hidden leading twin keeps the mic on the semicircle center (lob fieldDictationChrome). -->
             <span class="lang is-leading" aria-hidden="true">
@@ -1669,6 +2044,13 @@
         <button class="send" type="button" id="send">Send</button>
       </div>
 
+      <div class="soft-keyboard" id="softKeyboard" aria-label="Keyboard" aria-hidden="true">
+        <div class="soft-keyboard-row" data-row="1"></div>
+        <div class="soft-keyboard-row" data-row="2"></div>
+        <div class="soft-keyboard-row" data-row="3"></div>
+        <div class="soft-keyboard-row" data-row="4"></div>
+      </div>
+
       <div class="home-indicator" aria-hidden="true"><span></span></div>
       <div class="lang-menu-backdrop" id="langBackdrop" hidden></div>
       <div class="toast" id="toast" role="status"></div>
@@ -1708,6 +2090,27 @@
         fieldOutline.setAttribute("viewBox", `0 0 ${w} ${h}`);
 
         const corner = 8;
+        const phoneEl = document.getElementById("phone");
+        const keyboardOpen = phoneEl && phoneEl.classList.contains("keyboard-open");
+
+        // Soft-keyboard mode: plain rounded rect (no mic notch).
+        if (keyboardOpen) {
+          const d = [
+            `M ${corner} 0`,
+            `H ${w - corner}`,
+            `A ${corner} ${corner} 0 0 1 ${w} ${corner}`,
+            `V ${h - corner}`,
+            `A ${corner} ${corner} 0 0 1 ${w - corner} ${h}`,
+            `H ${corner}`,
+            `A ${corner} ${corner} 0 0 1 0 ${h - corner}`,
+            `V ${corner}`,
+            `A ${corner} ${corner} 0 0 1 ${corner} 0`,
+            "Z",
+          ].join(" ");
+          fieldPath.setAttribute("d", d);
+          return;
+        }
+
         const notch =
           parseFloat(getComputedStyle(fieldWrap).getPropertyValue("--notch-r")) ||
           parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--notch-r")) ||
@@ -1797,13 +2200,30 @@
         afterDictationMs: 600,
         afterResultMs: 1200,
         hotkeyPressMs: 600,
-        hotkeyListenHoldMs: 2000,
+        hotkeyListenHoldMs: 3000,
         hotkeyOffHoldMs: 1000,
       };
       // Return / Control+D key overlays hold this long (Send press stays separate).
       const keyPressHoldMs = 600;
       const toggleCaptionHoldMs = 2000;
+      const demoProgress = document.getElementById("demoProgress");
+      const demoProgressBar = document.getElementById("demoProgressBar");
+      let demoProgressRaf = 0;
+      let demoProgressHideTimer = 0;
+      let demoProgressStartedAt = 0;
+      let demoProgressDurationMs = 1;
+      let demoProgressAnchorBtn = null;
+      let demoProgressPausedAt = 0;
       let demoRunning = false;
+      let demoPaused = false;
+      let demoAborted = false;
+      let demoResumeResolvers = [];
+      let demoSleepTimer = 0;
+      let demoSleepResolve = null;
+      let waitingPausedAccum = 0;
+      let waitingPauseStartedAt = 0;
+      let waitingResultDueAt = 0;
+      let waitingResultTimer = 0;
       let dictationTimer = 0;
       let dictationIndex = 0;
       let dictationText = "";
@@ -1838,7 +2258,7 @@
           dictationSamples["en-US"];
         dictationIndex = 0;
         field.value = "";
-        field.focus();
+        // Do not focus the field here — mic/Send must not pull focus when it was blurred.
         setListening(true);
 
         // Optional beat pauses (only when the marker exists in this sample).
@@ -1855,6 +2275,14 @@
         });
 
         function tick() {
+          if (demoAborted) {
+            stopDictationTyping();
+            return;
+          }
+          if (demoPaused) {
+            dictationTimer = window.setTimeout(tick, 50);
+            return;
+          }
           dictationIndex += 1;
           field.value = dictationText.slice(0, dictationIndex);
           field.scrollTop = field.scrollHeight;
@@ -1902,17 +2330,40 @@
         }
       }
 
-      mic.addEventListener("click", async () => {
+      mic.addEventListener(
+        "pointerdown",
+        (event) => {
+          if (demoRunning) return;
+          // Focused: don't let the mic button steal focus and dismiss the keyboard.
+          if (document.activeElement === field || phoneRoot?.classList.contains("keyboard-open")) {
+            event.preventDefault();
+            softKeyboardArmed = true;
+            return;
+          }
+          // Blurred: mic must not move focus into the field.
+          softKeyboardArmed = false;
+        },
+        true
+      );
+      mic.addEventListener("click", () => {
         if (demoRunning) return;
+        const keepKeyboard =
+          document.activeElement === field || phoneRoot?.classList.contains("keyboard-open");
+        softKeyboardArmed = false;
         const listening = mic.getAttribute("aria-pressed") !== "true";
         if (listening) {
-          await startDictationTyping();
-          if (demoRunning) return;
-          // Auto-run Text Shortcuts when the line ends with "/ clear" or "/ send".
-          await maybeApplyFieldShortcuts();
+          // Manual mic only toggles listening chrome — sample text is demo-only.
+          stopDictationTyping();
+          setListening(true);
         } else {
           stopDictationTyping();
           setListening(false);
+        }
+        if (keepKeyboard) {
+          field.focus({ preventScroll: true });
+          syncSoftKeyboardVisibility();
+        } else {
+          setSoftKeyboardOpen(false);
         }
       });
 
@@ -1928,6 +2379,224 @@
       field.addEventListener("input", () => {
         if (fieldComposing) return;
         maybeApplyFieldShortcuts();
+      });
+
+      const phoneRoot = document.getElementById("phone");
+      const softKeyboard = document.getElementById("softKeyboard");
+      let softShiftOn = false;
+      let softKeyboardArmed = false;
+
+      function setSoftKeyboardOpen(open) {
+        if (!phoneRoot || !softKeyboard) return;
+        const wasOpen = phoneRoot.classList.contains("keyboard-open");
+        phoneRoot.classList.toggle("keyboard-open", open);
+        softKeyboard.setAttribute("aria-hidden", open ? "false" : "true");
+        if (open) {
+          if (typeof closeLangMenu === "function") closeLangMenu();
+          // Measure after display:flex so Send padding clears the keyboard.
+          void softKeyboard.offsetHeight;
+          phoneRoot.style.setProperty(
+            "--keyboard-h",
+            `${Math.round(softKeyboard.offsetHeight)}px`
+          );
+        } else {
+          phoneRoot.style.removeProperty("--keyboard-h");
+        }
+        if (wasOpen !== open) {
+          requestAnimationFrame(() => updateFieldOutline());
+        }
+      }
+
+      function syncSoftKeyboardVisibility() {
+        const focused = document.activeElement === field;
+        setSoftKeyboardOpen(focused && !demoRunning);
+      }
+
+      function insertIntoField(text) {
+        const value = String(field.value || "");
+        const start = field.selectionStart ?? value.length;
+        const end = field.selectionEnd ?? value.length;
+        field.value = value.slice(0, start) + text + value.slice(end);
+        const pos = start + text.length;
+        field.selectionStart = field.selectionEnd = pos;
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        updateFieldOutline();
+      }
+
+      function deleteFromField() {
+        const value = String(field.value || "");
+        const start = field.selectionStart ?? value.length;
+        const end = field.selectionEnd ?? value.length;
+        if (start !== end) {
+          field.value = value.slice(0, start) + value.slice(end);
+          field.selectionStart = field.selectionEnd = start;
+        } else if (start > 0) {
+          field.value = value.slice(0, start - 1) + value.slice(start);
+          field.selectionStart = field.selectionEnd = start - 1;
+        } else {
+          return;
+        }
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        updateFieldOutline();
+      }
+
+      function setSoftShift(on) {
+        softShiftOn = Boolean(on);
+        if (!softKeyboard) return;
+        softKeyboard.classList.toggle("is-shift", softShiftOn);
+        const shiftBtn = softKeyboard.querySelector(".soft-key.is-shift");
+        if (shiftBtn) shiftBtn.classList.toggle("is-on", softShiftOn);
+      }
+
+      function handleSoftKey(action, key) {
+        if (demoRunning) return;
+        if (action === "shift") {
+          setSoftShift(!softShiftOn);
+          return;
+        }
+        if (action === "delete") {
+          deleteFromField();
+          return;
+        }
+        if (action === "space") {
+          insertIntoField(" ");
+          return;
+        }
+        if (action === "return") {
+          insertIntoField("\n");
+          return;
+        }
+        if (!key) return;
+        const letter = softShiftOn ? key.toUpperCase() : key.toLowerCase();
+        insertIntoField(letter);
+        if (softShiftOn) setSoftShift(false);
+      }
+
+      function buildSoftKeyboard() {
+        if (!softKeyboard) return;
+        const rows = {
+          1: "qwertyuiop".split(""),
+          2: "asdfghjkl".split(""),
+          3: ["shift", ..."zxcvbnm".split(""), "delete"],
+          4: ["space", "return"],
+        };
+        softKeyboard.querySelectorAll(".soft-keyboard-row").forEach((rowEl) => {
+          const id = rowEl.getAttribute("data-row");
+          const keys = rows[id] || [];
+          rowEl.replaceChildren();
+          keys.forEach((key) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "soft-key";
+            if (key === "shift") {
+              btn.classList.add("is-wide", "is-shift");
+              btn.dataset.action = "shift";
+              btn.setAttribute("aria-label", "Shift");
+              btn.textContent = "⇧";
+            } else if (key === "delete") {
+              btn.classList.add("is-wide");
+              btn.dataset.action = "delete";
+              btn.setAttribute("aria-label", "Delete");
+              btn.textContent = "⌫";
+            } else if (key === "space") {
+              btn.classList.add("is-space");
+              btn.dataset.action = "space";
+              btn.setAttribute("aria-label", "Space");
+              btn.textContent = "space";
+            } else if (key === "return") {
+              btn.classList.add("is-return");
+              btn.dataset.action = "return";
+              btn.setAttribute("aria-label", "Return");
+              btn.textContent = "return";
+            } else {
+              btn.dataset.key = key;
+              btn.textContent = key;
+            }
+            rowEl.appendChild(btn);
+          });
+        });
+      }
+
+      buildSoftKeyboard();
+
+      // Keep focus on the field while tapping soft keys (mousedown would otherwise blur).
+      if (softKeyboard) {
+        softKeyboard.addEventListener("mousedown", (event) => {
+          event.preventDefault();
+          softKeyboardArmed = true;
+        });
+        softKeyboard.addEventListener("click", (event) => {
+          softKeyboardArmed = false;
+          const keyBtn = event.target.closest(".soft-key");
+          if (!keyBtn) return;
+          field.focus({ preventScroll: true });
+          handleSoftKey(keyBtn.dataset.action, keyBtn.dataset.key);
+        });
+        // Empty keyboard chrome (not a key) must not leave retain-focus armed.
+        softKeyboard.addEventListener("mouseup", (event) => {
+          if (!event.target.closest(".soft-key")) softKeyboardArmed = false;
+        });
+      }
+
+      // Toggles keep focus as-is; blank area beside them blurs / dismisses keyboard.
+      const settingsEl = document.querySelector(".settings");
+      function eventOnToggleControl(event) {
+        return Boolean(event.target.closest(".toggle, .toggle-wrap"));
+      }
+      if (settingsEl) {
+        settingsEl.addEventListener(
+          "pointerdown",
+          (event) => {
+            const fieldFocused =
+              document.activeElement === field ||
+              phoneRoot.classList.contains("keyboard-open");
+            if (eventOnToggleControl(event)) {
+              if (fieldFocused) {
+                // Keep the field focused; don't let the toggle steal focus.
+                event.preventDefault();
+                softKeyboardArmed = true;
+              } else {
+                softKeyboardArmed = false;
+              }
+              return;
+            }
+            // Blank / label area: allow blur on this gesture.
+            softKeyboardArmed = false;
+          },
+          true
+        );
+        settingsEl.addEventListener("click", (event) => {
+          if (eventOnToggleControl(event)) {
+            const keepFocus =
+              document.activeElement === field ||
+              phoneRoot.classList.contains("keyboard-open") ||
+              softKeyboardArmed;
+            softKeyboardArmed = false;
+            if (keepFocus) {
+              field.focus({ preventScroll: true });
+              syncSoftKeyboardVisibility();
+            }
+            return;
+          }
+          // Empty area next to the switches: dismiss focus + keyboard.
+          softKeyboardArmed = false;
+          if (document.activeElement === field) {
+            field.blur();
+          }
+          setSoftKeyboardOpen(false);
+        });
+      }
+
+      field.addEventListener("focus", () => {
+        syncSoftKeyboardVisibility();
+      });
+      field.addEventListener("blur", () => {
+        if (softKeyboardArmed) {
+          softKeyboardArmed = false;
+          window.setTimeout(() => field.focus({ preventScroll: true }), 0);
+          return;
+        }
+        syncSoftKeyboardVisibility();
       });
 
       // Mirrors lob dictationLanguageMenu: Menu of display names + checkmark.
@@ -2018,10 +2687,11 @@
           !event.altKey &&
           !event.shiftKey &&
           (event.key === "d" || event.key === "D" || event.code === "KeyD");
-        if (!isCtrlD) return;
-        event.preventDefault();
-        if (typeof handleMacDictationHotkey === "function") {
-          handleMacDictationHotkey();
+        if (isCtrlD) {
+          event.preventDefault();
+          if (typeof handleMacDictationHotkey === "function") {
+            handleMacDictationHotkey();
+          }
         }
       });
 
@@ -2030,7 +2700,76 @@
       const macMain = document.getElementById("macMain");
       const macInput = document.getElementById("macInput");
       const macInputText = document.getElementById("macInputText");
+      const macInputNative = document.getElementById("macInputNative");
       const macWindow = document.querySelector(".mac-window");
+
+      function getMacInputValue() {
+        return String(macInputNative ? macInputNative.value : macInputText.textContent || "");
+      }
+
+      function setMacInputValue(value) {
+        const next = String(value || "");
+        if (macInputNative) macInputNative.value = next;
+        macInputText.textContent = next;
+      }
+
+      function setMacInputFocused(on = true) {
+        // Mac input never blurs visually; `on` is kept for call-site compatibility.
+        macInput.classList.add("is-focused");
+        if (on && macInputNative) {
+          macInputNative.focus({ preventScroll: true });
+        }
+      }
+
+      // Clicking the Mac input focuses the native field for typing; it never loses focus style.
+      macInput.addEventListener("mousedown", (event) => {
+        if (event.target === macInputNative) {
+          setMacInputFocused(true);
+          return;
+        }
+        event.preventDefault();
+        setMacInputFocused(true);
+      });
+      if (macInputNative) {
+        macInputNative.addEventListener("input", () => {
+          macInputText.textContent = macInputNative.value;
+        });
+        macInputNative.addEventListener("focus", () => {
+          macInput.classList.add("is-focused");
+        });
+        macInputNative.addEventListener("blur", () => {
+          // Keep the focused look even if DOM focus moves to the phone.
+          macInput.classList.add("is-focused");
+        });
+        macInputNative.addEventListener("keydown", (event) => {
+          flashMacTypedKey(event);
+          if (event.ctrlKey || event.metaKey || event.altKey) return;
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          submitMacInputFromKeyboard();
+        });
+      }
+      setMacInputFocused(true);
+
+      function submitMacInputFromKeyboard() {
+        const text = getMacInputValue().trim();
+        if (!text || terminalBusy || demoRunning) return;
+        terminalBusy = true;
+        stopWaitingState();
+        clearTerminalResult();
+        setTokenUsageK(0);
+        macInput.classList.add("is-sending");
+        macInput.classList.remove("is-receiving");
+        flashMacEnterKey();
+        window.setTimeout(() => {
+          appendTerminalLine(text, true);
+          setMacInputValue("");
+          macInput.classList.remove("is-sending");
+          showDemoCaption(captionFor("onSubmitted"));
+          startWaitingState();
+          terminalBusy = false;
+        }, 220);
+      }
       const macWaiting = document.getElementById("macWaiting");
       const macWaitingSpinner = document.getElementById("macWaitingSpinner");
       const macWaitingLabel = document.getElementById("macWaitingLabel");
@@ -2107,7 +2846,41 @@
           `开场现在以 <span class="mac-result-code">在 iPhone 上听写</span> 起头。`,
       };
 
+      // Non-demo submits: one offline tip instead of the demo completion block.
+      const offlineTipCopy = {
+        "en-US":
+          "This terminal is a dummy. It can't really answer your questions or give a real reply.",
+        "zh-CN":
+          "这个终端只是个样子货。它不能真正回答你的问题，也不能给出真实回复。",
+      };
+
       let waitingResultResolve = null;
+
+      function resolveWaitingResult() {
+        if (!waitingResultResolve) return;
+        const resolve = waitingResultResolve;
+        waitingResultResolve = null;
+        resolve();
+      }
+
+      function showOfflineTip() {
+        stopWaitingState();
+        clearTerminalResult();
+        setTokenUsageK(0);
+        const tip = offlineTipCopy[selectedLocaleId] || offlineTipCopy["en-US"];
+        const result = document.createElement("div");
+        result.className = "mac-result";
+        result.innerHTML =
+          `<div class="mac-result-edit">` +
+          `<span class="mac-result-edit-mark" aria-hidden="true">◆</span>` +
+          `<span class="mac-result-edit-text">Offline</span>` +
+          `</div>` +
+          `<div class="mac-result-body"></div>`;
+        result.querySelector(".mac-result-body").textContent = tip;
+        macMain.appendChild(result);
+        pruneTerminalHistory();
+        resolveWaitingResult();
+      }
 
       function showTerminalResult(elapsedMs) {
         stopWaitingState();
@@ -2127,11 +2900,14 @@
           `<div class="mac-result-worked">Worked for ${seconds}s</div>`;
         macMain.appendChild(result);
         pruneTerminalHistory();
-        if (waitingResultResolve) {
-          const resolve = waitingResultResolve;
-          waitingResultResolve = null;
-          resolve();
-        }
+        resolveWaitingResult();
+      }
+
+      function waitingElapsedMs() {
+        const pausedExtra = waitingPauseStartedAt
+          ? performance.now() - waitingPauseStartedAt
+          : 0;
+        return performance.now() - waitingStartedAt - waitingPausedAccum - pausedExtra;
       }
 
       function stopWaitingState() {
@@ -2139,15 +2915,92 @@
         window.clearInterval(waitingSpinnerTimer);
         waitingPhaseTimers.forEach((id) => window.clearTimeout(id));
         waitingPhaseTimers = [];
+        window.clearTimeout(waitingResultTimer);
+        waitingResultTimer = 0;
         waitingTimer = 0;
         waitingSpinnerTimer = 0;
+        waitingPausedAccum = 0;
+        waitingPauseStartedAt = 0;
+        waitingResultDueAt = 0;
         macWaiting.classList.remove("is-visible");
         macWindow.classList.remove("is-waiting");
+      }
+
+      function startWaitingClock() {
+        let frame = 0;
+        window.clearInterval(waitingSpinnerTimer);
+        window.clearInterval(waitingTimer);
+        waitingSpinnerTimer = window.setInterval(() => {
+          frame = (frame + 1) % waitingFrames.length;
+          macWaitingSpinner.textContent = waitingFrames[frame];
+        }, 80);
+
+        waitingTimer = window.setInterval(() => {
+          const seconds = waitingElapsedMs() / 1000;
+          macWaitingTime.textContent = `${seconds.toFixed(1)}s`;
+        }, 100);
+      }
+
+      function scheduleWaitingPhasesAndResult() {
+        waitingPhaseTimers.forEach((id) => window.clearTimeout(id));
+        waitingPhaseTimers = [];
+        window.clearTimeout(waitingResultTimer);
+        const elapsed = waitingElapsedMs();
+
+        waitingPhases.slice(1).forEach((phase) => {
+          const delay = Math.max(0, phase.at - elapsed);
+          waitingPhaseTimers.push(
+            window.setTimeout(() => {
+              macWaitingLabel.textContent = phase.label;
+              if (phase.tokens != null) setTokenUsageK(phase.tokens);
+            }, delay)
+          );
+        });
+
+        const resultDelay = Math.max(0, resultAfterMs - elapsed);
+        waitingResultDueAt = performance.now() + resultDelay;
+        waitingResultTimer = window.setTimeout(() => {
+          showTerminalResult(waitingElapsedMs());
+        }, resultDelay);
+      }
+
+      function pauseWaitingClock() {
+        if (!macWindow.classList.contains("is-waiting") || waitingPauseStartedAt) return;
+        waitingPauseStartedAt = performance.now();
+        window.clearInterval(waitingTimer);
+        window.clearInterval(waitingSpinnerTimer);
+        waitingPhaseTimers.forEach((id) => window.clearTimeout(id));
+        waitingPhaseTimers = [];
+        window.clearTimeout(waitingResultTimer);
+        waitingResultTimer = 0;
+      }
+
+      function resumeWaitingClock() {
+        if (!macWindow.classList.contains("is-waiting") || !waitingPauseStartedAt) return;
+        waitingPausedAccum += performance.now() - waitingPauseStartedAt;
+        waitingPauseStartedAt = 0;
+        startWaitingClock();
+        scheduleWaitingPhasesAndResult();
       }
 
       function startWaitingState() {
         stopWaitingState();
         clearTerminalResult();
+        // Manual / non-demo submit: short offline beat, never the demo result body.
+        if (!demoRunning) {
+          waitingStartedAt = performance.now();
+          macWaitingLabel.textContent =
+            selectedLocaleId === "zh-CN" ? "离线…" : "Offline…";
+          macWaitingTime.textContent = "0.0s";
+          macWaitingSpinner.textContent = waitingFrames[0];
+          macWaiting.classList.add("is-visible");
+          macWindow.classList.add("is-waiting");
+          startWaitingClock();
+          waitingResultTimer = window.setTimeout(() => {
+            showOfflineTip();
+          }, 700);
+          return;
+        }
         waitingStartedAt = performance.now();
         macWaitingLabel.textContent = waitingPhases[0].label;
         macWaitingTime.textContent = "0.0s";
@@ -2157,32 +3010,8 @@
         if (demoCaption.classList.contains("is-visible")) {
           placeDemoCaption();
         }
-
-        let frame = 0;
-        waitingSpinnerTimer = window.setInterval(() => {
-          frame = (frame + 1) % waitingFrames.length;
-          macWaitingSpinner.textContent = waitingFrames[frame];
-        }, 80);
-
-        waitingTimer = window.setInterval(() => {
-          const seconds = (performance.now() - waitingStartedAt) / 1000;
-          macWaitingTime.textContent = `${seconds.toFixed(1)}s`;
-        }, 100);
-
-        waitingPhases.slice(1).forEach((phase) => {
-          waitingPhaseTimers.push(
-            window.setTimeout(() => {
-              macWaitingLabel.textContent = phase.label;
-              if (phase.tokens != null) setTokenUsageK(phase.tokens);
-            }, phase.at)
-          );
-        });
-
-        waitingPhaseTimers.push(
-          window.setTimeout(() => {
-            showTerminalResult(performance.now() - waitingStartedAt);
-          }, resultAfterMs)
-        );
+        startWaitingClock();
+        scheduleWaitingPhasesAndResult();
       }
 
       function isPressReturnOn() {
@@ -2202,14 +3031,14 @@
       const captionHoldMs = 5000;
       const captionCopy = {
         "en-US": {
-          onSubmitted: "Return was pressed for you.",
-          sendTapped: "Send was tapped for you.",
+          onSubmitted: "Return was pressed automatically.",
+          sendTapped: "Send was tapped automatically.",
           toggleOff: "OFF",
           toggleOn: "ON",
         },
         "zh-CN": {
-          onSubmitted: "已经替你按了回车。",
-          sendTapped: "替你点了 Send",
+          onSubmitted: "已经自动按了回车。",
+          sendTapped: "自动点了 Send",
           toggleOff: "OFF",
           toggleOn: "ON",
         },
@@ -2343,6 +3172,7 @@
       }
 
       function flashMacEnterKey(holdMs = keyPressHoldMs) {
+        hideMacKeyPress();
         window.clearTimeout(macEnterKeyTimer);
         macEnterKey.classList.remove("is-visible");
         void macEnterKey.offsetWidth;
@@ -2350,6 +3180,176 @@
         macEnterKeyTimer = window.setTimeout(() => {
           hideMacEnterKey();
         }, holdMs);
+      }
+
+      const macKeyPress = document.getElementById("macKeyPress");
+      let macKeyPressTimer = 0;
+
+      function hideMacKeyPress() {
+        window.clearTimeout(macKeyPressTimer);
+        macKeyPressTimer = 0;
+        if (macKeyPress) {
+          macKeyPress.classList.remove("is-visible");
+          macKeyPress.innerHTML = "";
+        }
+      }
+
+      function modifierLabelsForEvent(event) {
+        const mods = [];
+        if (event.key === "Control" || event.code.startsWith("Control")) {
+          mods.push({ label: "control", symbol: "⌃" });
+        } else if (event.key === "Alt" || event.code.startsWith("Alt")) {
+          mods.push({ label: "option", symbol: "⌥" });
+        } else if (event.key === "Meta" || event.code.startsWith("Meta")) {
+          mods.push({ label: "command", symbol: "⌘" });
+        } else if (event.key === "Shift" || event.code.startsWith("Shift")) {
+          mods.push({ label: "shift", symbol: "⇧" });
+        }
+        return mods;
+      }
+
+      function labelForMacTypedKey(event) {
+        if (
+          event.key === "Control" ||
+          event.key === "Alt" ||
+          event.key === "Meta" ||
+          event.key === "Shift" ||
+          event.code.startsWith("Control") ||
+          event.code.startsWith("Alt") ||
+          event.code.startsWith("Meta") ||
+          event.code.startsWith("Shift")
+        ) {
+          return "";
+        }
+        if (event.key === "Enter") return "";
+        if (event.key === " ") return "space";
+        if (event.key === "Backspace" || event.key === "Delete") return "delete";
+        if (event.key === "Tab") return "tab";
+        if (event.key === "Escape") return "esc";
+        if (event.key === "ArrowLeft") return "←";
+        if (event.key === "ArrowRight") return "→";
+        if (event.key === "ArrowUp") return "↑";
+        if (event.key === "ArrowDown") return "↓";
+        if (event.key.length === 1) {
+          // Keycaps always show Latin letters in uppercase.
+          return /[a-z]/i.test(event.key) ? event.key.toUpperCase() : event.key;
+        }
+        return "";
+      }
+
+      function buildMacKeyPressCap(label, symbol) {
+        const key = document.createElement("span");
+        key.className = "mac-key-press-key";
+        if (!symbol && label.length <= 1) key.classList.add("is-square");
+        const text = document.createElement("span");
+        text.textContent =
+          typeof label === "string" && /^[a-z]$/i.test(label)
+            ? label.toUpperCase()
+            : label;
+        key.appendChild(text);
+        if (symbol) {
+          const sym = document.createElement("span");
+          sym.className = "mac-enter-symbol";
+          sym.textContent = symbol;
+          key.appendChild(sym);
+        }
+        return key;
+      }
+
+      function flashMacKeyPress(parts, holdMs = keyPressHoldMs, { append = false } = {}) {
+        if (!macKeyPress || !parts || !parts.length) return;
+        hideMacEnterKey();
+        window.clearTimeout(macKeyPressTimer);
+        if (!append) {
+          macKeyPress.innerHTML = "";
+        }
+        parts.forEach((part) => {
+          if (typeof part === "string") {
+            macKeyPress.appendChild(buildMacKeyPressCap(part));
+          } else {
+            macKeyPress.appendChild(buildMacKeyPressCap(part.label, part.symbol));
+          }
+        });
+        if (!append) {
+          macKeyPress.classList.remove("is-visible");
+          void macKeyPress.offsetWidth;
+        }
+        macKeyPress.classList.add("is-visible");
+        macKeyPressTimer = window.setTimeout(() => {
+          hideMacKeyPress();
+        }, holdMs);
+      }
+
+      function macKeyPressIsShowing() {
+        return Boolean(
+          macKeyPress &&
+            macKeyPress.classList.contains("is-visible") &&
+            macKeyPress.childElementCount > 0
+        );
+      }
+
+      function flashMacTypedKey(event) {
+        if (!macInput.classList.contains("is-focused")) return;
+        if (event.repeat) return;
+
+        const isModifierOnly =
+          event.key === "Control" ||
+          event.key === "Alt" ||
+          event.key === "Meta" ||
+          event.key === "Shift" ||
+          event.code.startsWith("Control") ||
+          event.code.startsWith("Alt") ||
+          event.code.startsWith("Meta") ||
+          event.code.startsWith("Shift");
+
+        const alreadyShowing = macKeyPressIsShowing();
+
+        if (isModifierOnly) {
+          const mods = modifierLabelsForEvent(event);
+          if (!mods.length) return;
+          // Multiple keys down: append each new modifier to the right.
+          flashMacKeyPress(mods, keyPressHoldMs, { append: alreadyShowing });
+          return;
+        }
+
+        const label = labelForMacTypedKey(event);
+
+        // Already showing other keycaps: only append this newly pressed key on the right.
+        if (alreadyShowing) {
+          if (event.key === "Enter") {
+            flashMacKeyPress(
+              [{ label: "return", symbol: "⏎" }],
+              keyPressHoldMs,
+              { append: true }
+            );
+            return;
+          }
+          if (!label) return;
+          flashMacKeyPress([label], keyPressHoldMs, { append: true });
+          return;
+        }
+
+        // Fresh overlay: show held modifiers + this key together.
+        const parts = [];
+        if (event.ctrlKey) parts.push({ label: "control", symbol: "⌃" });
+        if (event.altKey) parts.push({ label: "option", symbol: "⌥" });
+        if (event.metaKey) parts.push({ label: "command", symbol: "⌘" });
+        if (event.shiftKey && (event.ctrlKey || event.altKey || event.metaKey)) {
+          parts.push({ label: "shift", symbol: "⇧" });
+        }
+
+        if (event.key === "Enter") {
+          if (parts.length) {
+            parts.push({ label: "return", symbol: "⏎" });
+            flashMacKeyPress(parts);
+          }
+          // Plain Enter still uses the dedicated return overlay via submit.
+          return;
+        }
+
+        if (!label) return;
+        parts.push(label);
+        flashMacKeyPress(parts);
       }
 
       const macHotkey = document.getElementById("macHotkey");
@@ -2374,14 +3374,20 @@
 
       function handleMacDictationHotkey() {
         if (demoRunning || terminalBusy) return;
-        flashMacHotkey();
+        // If keycaps are already showing (e.g. Control then D), don't replace the row.
+        // flashMacTypedKey appends each newly pressed key to the right.
+        if (!macKeyPressIsShowing()) {
+          flashMacHotkey();
+        }
         const listening = mic.getAttribute("aria-pressed") === "true";
         if (listening) {
           stopDictationTyping();
           setListening(false);
           return;
         }
-        startDictationTyping();
+        // Hotkey only toggles listening chrome; do not auto-type sample text.
+        stopDictationTyping();
+        setListening(true);
       }
 
       let demoCaptionAnchor = "macInput";
@@ -2513,13 +3519,14 @@
 
         stopDictationTyping();
         setListening(false);
+        field.value = "";
+
         stopWaitingState();
         clearTerminalResult();
         setTokenUsageK(0);
-        field.value = "";
         // Press Return off: append onto whatever is already in the Mac input.
-        const existing = pressReturn ? "" : String(macInputText.textContent || "");
-        if (pressReturn) macInputText.textContent = "";
+        const existing = pressReturn ? "" : getMacInputValue();
+        if (pressReturn) setMacInputValue("");
         macInput.classList.add("is-receiving");
         macInput.classList.remove("is-sending");
 
@@ -2528,8 +3535,17 @@
           window.clearInterval(terminalSendTimer);
           // Type into the Terminal input; only submit (Return) when the toggle is on.
           terminalSendTimer = window.setInterval(() => {
+            if (demoAborted) {
+              window.clearInterval(terminalSendTimer);
+              terminalSendTimer = 0;
+              macInput.classList.remove("is-receiving", "is-sending");
+              terminalBusy = false;
+              resolve(false);
+              return;
+            }
+            if (demoPaused) return;
             i += 1;
-            macInputText.textContent = existing + text.slice(0, i);
+            setMacInputValue(existing + text.slice(0, i));
             if (i >= text.length) {
               window.clearInterval(terminalSendTimer);
               terminalSendTimer = 0;
@@ -2542,8 +3558,14 @@
               }
               macInput.classList.add("is-sending");
               window.setTimeout(() => {
+                if (demoAborted) {
+                  macInput.classList.remove("is-sending");
+                  terminalBusy = false;
+                  resolve(false);
+                  return;
+                }
                 appendTerminalLine(text, true);
-                macInputText.textContent = "";
+                setMacInputValue("");
                 macInput.classList.remove("is-sending");
                 // Enter press + second caption appear together (5s, non-blocking).
                 flashMacEnterKey();
@@ -2586,14 +3608,42 @@
         return sendPhoneTextToTerminal(text);
       }
 
-      sendBtn.addEventListener("click", () => {
+      // While the field is focused, Send must not steal focus / dismiss the keyboard.
+      // While blurred, Send / mic must not focus the field either.
+      sendBtn.addEventListener(
+        "pointerdown",
+        (event) => {
+          if (demoRunning) return;
+          if (document.activeElement !== field && !phoneRoot.classList.contains("keyboard-open")) {
+            return;
+          }
+          event.preventDefault();
+          softKeyboardArmed = true;
+        },
+        true
+      );
+      sendBtn.addEventListener("click", async () => {
         if (demoRunning) return;
-        sendFieldWithOptionalShortcut(field.value);
+        const keepKeyboard =
+          document.activeElement === field || phoneRoot.classList.contains("keyboard-open");
+        softKeyboardArmed = false;
+        await sendFieldWithOptionalShortcut(field.value);
+        if (keepKeyboard && !demoRunning) {
+          field.focus({ preventScroll: true });
+          syncSoftKeyboardVisibility();
+        } else {
+          setSoftKeyboardOpen(false);
+        }
       });
 
       const runDemoBtn = document.getElementById("runDemo");
       const runShortcutsDemoBtn = document.getElementById("runShortcutsDemo");
       const runHotkeyDemoBtn = document.getElementById("runHotkeyDemo");
+
+      const demoControlsEl = document.getElementById("demoControls");
+      const demoPauseBtn = document.getElementById("demoPauseBtn");
+      const demoResumeBtn = document.getElementById("demoResumeBtn");
+      const demoExitBtn = document.getElementById("demoExitBtn");
 
       function setDemoButtonsDisabled(disabled) {
         runDemoBtn.disabled = disabled;
@@ -2601,8 +3651,292 @@
         runHotkeyDemoBtn.disabled = disabled;
       }
 
+      function isDemoAbortError(error) {
+        return Boolean(error && error.name === "DemoAbortError");
+      }
+
+      function throwIfDemoAborted() {
+        if (!demoAborted) return;
+        const error = new Error("Demo aborted");
+        error.name = "DemoAbortError";
+        throw error;
+      }
+
+      function interruptDemoSleep() {
+        if (!demoSleepResolve) return;
+        const resolve = demoSleepResolve;
+        demoSleepResolve = null;
+        window.clearTimeout(demoSleepTimer);
+        demoSleepTimer = 0;
+        resolve("interrupt");
+      }
+
+      function wakeDemoResumeWaiters() {
+        const waiters = demoResumeResolvers.slice();
+        demoResumeResolvers.length = 0;
+        waiters.forEach((resolve) => resolve());
+      }
+
+      function updateDemoPlaybackControls() {
+        if (!demoControlsEl || !demoPauseBtn || !demoResumeBtn) return;
+        demoControlsEl.classList.toggle("is-playing", demoRunning);
+        demoPauseBtn.disabled = !demoRunning || demoPaused;
+        demoResumeBtn.disabled = !demoRunning || !demoPaused;
+        if (demoExitBtn) demoExitBtn.disabled = !demoRunning;
+        placeDemoPlaybackControls();
+      }
+
+      function placeDemoPlaybackControls() {
+        const playback = document.getElementById("demoPlayback");
+        if (!playback || !demoProgressAnchorBtn) return;
+        // Sit on the right of the active demo button, vertically centered on it.
+        const top =
+          demoProgressAnchorBtn.offsetTop +
+          (demoProgressAnchorBtn.offsetHeight - playback.offsetHeight) / 2;
+        playback.style.top = `${Math.round(Math.max(0, top))}px`;
+      }
+
+      async function waitWhileDemoPaused() {
+        throwIfDemoAborted();
+        while (demoPaused) {
+          await new Promise((resolve) => {
+            demoResumeResolvers.push(resolve);
+          });
+          throwIfDemoAborted();
+        }
+      }
+
       function demoPause(ms) {
-        return new Promise((resolve) => window.setTimeout(resolve, ms));
+        return new Promise(async (resolve, reject) => {
+          let remaining = Math.max(0, ms);
+          try {
+            while (remaining > 0) {
+              await waitWhileDemoPaused();
+              const started = performance.now();
+              const outcome = await new Promise((settle) => {
+                demoSleepResolve = settle;
+                demoSleepTimer = window.setTimeout(() => {
+                  demoSleepResolve = null;
+                  demoSleepTimer = 0;
+                  settle("done");
+                }, remaining);
+              });
+              if (outcome === "done") {
+                resolve();
+                return;
+              }
+              remaining -= performance.now() - started;
+              if (demoAborted) {
+                throwIfDemoAborted();
+              }
+            }
+            resolve();
+          } catch (error) {
+            reject(error);
+          }
+        });
+      }
+
+      function pauseDemoPlayback() {
+        if (!demoRunning || demoPaused || demoAborted) return;
+        demoPaused = true;
+        interruptDemoSleep();
+        demoProgressPausedAt = performance.now();
+        pauseWaitingClock();
+        updateDemoPlaybackControls();
+      }
+
+      function resumeDemoPlayback() {
+        if (!demoRunning || !demoPaused || demoAborted) return;
+        demoPaused = false;
+        if (demoProgressPausedAt) {
+          demoProgressStartedAt += performance.now() - demoProgressPausedAt;
+          demoProgressPausedAt = 0;
+        }
+        resumeWaitingClock();
+        wakeDemoResumeWaiters();
+        updateDemoPlaybackControls();
+        tickDemoProgress();
+      }
+
+      function exitDemoPlayback() {
+        if (!demoRunning || demoAborted) return;
+        demoAborted = true;
+        demoPaused = false;
+        interruptDemoSleep();
+        wakeDemoResumeWaiters();
+        stopDictationTyping();
+        setListening(false);
+        window.clearInterval(terminalSendTimer);
+        terminalSendTimer = 0;
+        terminalBusy = false;
+        stopWaitingState();
+        hideDemoCaption();
+        hideToggleStateCaption();
+        hideMacHotkey();
+        hideMacKeyPress();
+        hideMacEnterKey();
+        updateDemoPlaybackControls();
+      }
+
+      async function beginDemoSession(anchorBtn) {
+        demoAborted = false;
+        demoPaused = false;
+        demoProgressPausedAt = 0;
+        demoProgressAnchorBtn = anchorBtn || null;
+        demoRunning = true;
+        setDemoButtonsDisabled(true);
+        updateDemoPlaybackControls();
+        syncSoftKeyboardVisibility();
+      }
+
+      async function endDemoSession({ reset = false } = {}) {
+        const aborted = demoAborted;
+        demoRunning = false;
+        demoPaused = false;
+        demoAborted = false;
+        demoProgressPausedAt = 0;
+        interruptDemoSleep();
+        wakeDemoResumeWaiters();
+        endDemoProgress();
+        updateDemoPlaybackControls();
+        setDemoButtonsDisabled(false);
+        syncSoftKeyboardVisibility();
+        if (reset || aborted) {
+          await resetDemoStage();
+        }
+      }
+
+      function estimateDictationMs(text) {
+        const sample = String(text || "");
+        if (!sample) return 0;
+        const tickMs = 42;
+        const pauseMs = 700;
+        const toneAt = sample.indexOf("tone.");
+        const pauseBeforePeriod = toneAt >= 0 ? toneAt + "tone".length : -1;
+        const pauseBeforeKeep = sample.indexOf("Keep it under 80 words.");
+        const sendAt = sample.lastIndexOf("/ send");
+        const pauseBeforeSend = sendAt >= 0 ? sendAt : -1;
+        let total = 0;
+        for (let i = 1; i <= sample.length; i += 1) {
+          total +=
+            i === pauseBeforePeriod ||
+            i === pauseBeforeKeep ||
+            i === pauseBeforeSend
+              ? pauseMs
+              : tickMs;
+        }
+        return total;
+      }
+
+      function estimateTerminalSendMs(text, pressReturn) {
+        const len = String(text || "").length;
+        const typeMs = Math.max(1, len) * 28;
+        const sendPressMs = 300;
+        if (!pressReturn) return sendPressMs + typeMs;
+        return sendPressMs + typeMs + 220 + resultAfterMs;
+      }
+
+      function estimatePressReturnDemoMs(sample) {
+        return (
+          demoBeats.beforeToggleOnMs +
+          demoBeats.afterToggleOnMs +
+          estimateDictationMs(sample) +
+          demoBeats.afterDictationMs +
+          estimateTerminalSendMs(sample, true) +
+          demoBeats.afterResultMs
+        );
+      }
+
+      function estimateShortcutsDemoMs(sample) {
+        const body = String(sample || "").replace(/\s*\/ send\s*$/, "").trim();
+        return (
+          demoBeats.beforeToggleOnMs +
+          toggleCaptionHoldMs +
+          demoBeats.afterToggleOnMs +
+          estimateDictationMs(sample) +
+          demoBeats.afterDictationMs +
+          estimateTerminalSendMs(body || sample, false) +
+          demoBeats.afterResultMs
+        );
+      }
+
+      function estimateHotkeyDemoMs() {
+        return (
+          demoBeats.beforeToggleOnMs +
+          demoBeats.hotkeyListenHoldMs +
+          toggleCaptionHoldMs +
+          demoBeats.hotkeyOffHoldMs
+        );
+      }
+
+      function placeDemoProgressBesideButton(button = demoProgressAnchorBtn) {
+        if (!demoProgress || !button || !demoRunStack) return;
+        const top =
+          button.offsetTop + (button.offsetHeight - demoProgress.offsetHeight) / 2;
+        demoProgress.style.top = `${Math.round(top)}px`;
+      }
+
+      function setDemoProgressValue(ratio) {
+        const clamped = Math.max(0, Math.min(1, ratio));
+        const pct = clamped * 100;
+        // Circumference is 100 units (r≈15.9155), so dashoffset = remaining arc.
+        if (demoProgressBar) {
+          demoProgressBar.style.strokeDashoffset = String(100 - pct);
+        }
+        if (demoProgress) demoProgress.setAttribute("aria-valuenow", String(Math.round(pct)));
+      }
+
+      function tickDemoProgress() {
+        cancelAnimationFrame(demoProgressRaf);
+        if (!demoRunning || demoPaused || demoAborted) return;
+        demoProgressRaf = requestAnimationFrame(() => {
+          if (!demoRunning || demoPaused || demoAborted) return;
+          const elapsed = performance.now() - demoProgressStartedAt;
+          // Cap under 100% until the demo finishes so the ring can clearly complete.
+          const ratio = Math.min(0.985, elapsed / demoProgressDurationMs);
+          setDemoProgressValue(ratio);
+          tickDemoProgress();
+        });
+      }
+
+      function startDemoProgress(durationMs, anchorBtn) {
+        window.clearTimeout(demoProgressHideTimer);
+        cancelAnimationFrame(demoProgressRaf);
+        demoProgressStartedAt = performance.now();
+        demoProgressDurationMs = Math.max(1, durationMs || 1);
+        demoProgressPausedAt = 0;
+        demoProgressAnchorBtn = anchorBtn || null;
+        if (demoProgress) {
+          demoProgress.classList.add("is-visible");
+          demoProgress.setAttribute("aria-hidden", "false");
+        }
+        if (demoProgressBar) {
+          demoProgressBar.style.transition = "none";
+          void demoProgressBar.getBoundingClientRect();
+        }
+        placeDemoProgressBesideButton(demoProgressAnchorBtn);
+        setDemoProgressValue(0);
+        tickDemoProgress();
+      }
+
+      function endDemoProgress() {
+        cancelAnimationFrame(demoProgressRaf);
+        demoProgressRaf = 0;
+        if (demoProgressBar) {
+          demoProgressBar.style.transition = "stroke-dashoffset 0.28s ease";
+        }
+        setDemoProgressValue(1);
+        window.clearTimeout(demoProgressHideTimer);
+        demoProgressHideTimer = window.setTimeout(() => {
+          if (demoProgress) {
+            demoProgress.classList.remove("is-visible");
+            demoProgress.setAttribute("aria-hidden", "true");
+          }
+          if (demoProgressBar) demoProgressBar.style.transition = "none";
+          setDemoProgressValue(0);
+          demoProgressAnchorBtn = null;
+        }, 420);
       }
 
       function demoLocaleSamples() {
@@ -2637,10 +3971,13 @@
         hideDemoCaption();
         hideToggleStateCaption();
         hideMacHotkey();
+        hideMacKeyPress();
+        hideMacEnterKey();
         setTokenUsageK(0);
         field.value = "";
-        macInputText.textContent = "";
+        setMacInputValue("");
         macInput.classList.remove("is-receiving", "is-sending");
+        macInput.classList.add("is-focused");
         macMain.querySelectorAll(".mac-line.is-sent").forEach((el) => el.remove());
         setToggleChecked(toggleReturn, false);
         setToggleChecked(toggleShortcuts, false);
@@ -2649,8 +3986,9 @@
 
       async function runPressReturnDemo() {
         if (demoRunning) return;
-        demoRunning = true;
-        setDemoButtonsDisabled(true);
+        const sample = demoLocaleSamples();
+        await beginDemoSession(runDemoBtn);
+        startDemoProgress(estimatePressReturnDemoMs(sample), runDemoBtn);
         try {
           await resetDemoStage();
           await demoPause(demoBeats.beforeToggleOnMs);
@@ -2659,23 +3997,25 @@
           setToggleChecked(toggleReturn, true, { pulse: true, announce: true });
           await demoPause(demoBeats.afterToggleOnMs);
 
-          const sample = demoLocaleSamples();
-
           // Dictate, then Send with Press Return ON → submit + result.
           await startDictationTyping(sample);
+          throwIfDemoAborted();
           await demoPause(demoBeats.afterDictationMs);
           await sendPhoneTextToTerminal(sample);
+          throwIfDemoAborted();
           await demoPause(demoBeats.afterResultMs);
+        } catch (error) {
+          if (!isDemoAbortError(error)) throw error;
         } finally {
-          demoRunning = false;
-          setDemoButtonsDisabled(false);
+          await endDemoSession();
         }
       }
 
       async function runShortcutsDemo() {
         if (demoRunning) return;
-        demoRunning = true;
-        setDemoButtonsDisabled(true);
+        const sample = shortcutsLocaleSample();
+        await beginDemoSession(runShortcutsDemoBtn);
+        startDemoProgress(estimateShortcutsDemoMs(sample), runShortcutsDemoBtn);
         try {
           await resetDemoStage();
           await demoPause(demoBeats.beforeToggleOnMs);
@@ -2687,8 +4027,8 @@
           });
           await demoPause(demoBeats.afterToggleOnMs);
 
-          const sample = shortcutsLocaleSample();
           await startDictationTyping(sample);
+          throwIfDemoAborted();
           await demoPause(demoBeats.afterDictationMs);
 
           const applied = applySendShortcut(field.value);
@@ -2697,17 +4037,19 @@
           field.value = body;
           // sendCaption: show beside Send as soon as the button presses down.
           await sendPhoneTextToTerminal(body, { sendCaption: true });
+          throwIfDemoAborted();
           await demoPause(demoBeats.afterResultMs);
+        } catch (error) {
+          if (!isDemoAbortError(error)) throw error;
         } finally {
-          demoRunning = false;
-          setDemoButtonsDisabled(false);
+          await endDemoSession();
         }
       }
 
       async function runHotkeyDemo() {
         if (demoRunning) return;
-        demoRunning = true;
-        setDemoButtonsDisabled(true);
+        await beginDemoSession(runHotkeyDemoBtn);
+        startDemoProgress(estimateHotkeyDemoMs(), runHotkeyDemoBtn);
         try {
           await resetDemoStage();
           await demoPause(demoBeats.beforeToggleOnMs);
@@ -2715,15 +4057,19 @@
           // First Control+D: both keys press together and the phone mic turns on.
           flashMacHotkey(demoBeats.hotkeyPressMs);
           setListening(true);
+          showToggleStateCaption(true, toggleCaptionHoldMs, mic);
           await demoPause(demoBeats.hotkeyListenHoldMs);
 
           // Second Control+D: same pressed chord, mic turns off.
           flashMacHotkey(demoBeats.hotkeyPressMs);
           setListening(false);
+          await showToggleStateCaption(false, toggleCaptionHoldMs, mic);
+          throwIfDemoAborted();
           await demoPause(demoBeats.hotkeyOffHoldMs);
+        } catch (error) {
+          if (!isDemoAbortError(error)) throw error;
         } finally {
-          demoRunning = false;
-          setDemoButtonsDisabled(false);
+          await endDemoSession({ reset: true });
         }
       }
 
@@ -2738,6 +4084,46 @@
       runHotkeyDemoBtn.addEventListener("click", () => {
         runHotkeyDemo();
       });
+
+      demoPauseBtn.addEventListener("click", () => {
+        pauseDemoPlayback();
+      });
+      demoResumeBtn.addEventListener("click", () => {
+        resumeDemoPlayback();
+      });
+      demoExitBtn.addEventListener("click", () => {
+        exitDemoPlayback();
+      });
+
+      const demoRunStack = document.getElementById("demoRunStack");
+
+      function clearDemoControlLayout() {
+        if (!demoControlsEl) return;
+        demoControlsEl.style.left = "";
+        demoControlsEl.style.right = "";
+        demoControlsEl.style.top = "";
+        demoControlsEl.style.width = "";
+        demoControlsEl.style.transform = "";
+      }
+
+      function syncDemoControlLayout(iphoneLeft, iphoneW, imacW, imacH) {
+        if (!demoControlsEl) return;
+        // Horizontally at ¾ across the Mac display.
+        // Vertically: middle button center lines up with the stand-foot center.
+        const screenL = imacW * 0.022863;
+        const screenW = imacW * 0.954275;
+        const buttonsLeft = screenL + screenW * 0.75;
+        // imac.svg foot ellipse cy≈539.095 in viewBox 640×548; nudge up 80px.
+        const standCenterY = imacH * (539.095 / 548) - 80;
+
+        demoControlsEl.style.top = `${Math.round(standCenterY)}px`;
+        demoControlsEl.style.left = `${Math.round(buttonsLeft)}px`;
+        demoControlsEl.style.right = "";
+        demoControlsEl.style.transform = "translateY(-50%)";
+        if (demoProgress && demoProgress.classList.contains("is-visible")) {
+          placeDemoProgressBesideButton();
+        }
+      }
 
       let phoneImacSyncRaf = 0;
       function syncPhoneScreenToImac() {
@@ -2755,6 +4141,7 @@
             iphone.style.removeProperty("--iphone-scale");
             demoCaption.style.left = "";
             demoCaption.style.top = "";
+            clearDemoControlLayout();
             return;
           }
           const imacW = imac.clientWidth;
@@ -2809,6 +4196,7 @@
               imacScreen.style.setProperty(key, `${visualPx}px`);
             }
           }
+          syncDemoControlLayout(left, iphoneW, imacW, imacH);
           updateFieldOutline();
           if (toggleCaption.classList.contains("is-visible")) {
             placeToggleCaptionBesideButton();
