@@ -4,6 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Press Return for me — Lob</title>
+    <link rel="preload" as="image" href="imac.svg" type="image/svg+xml" />
+    <link rel="preload" as="image" href="iphone.webp" type="image/webp" />
+    <link rel="preload" as="image" href="fingers.webp" type="image/webp" />
+    <link rel="preload" as="image" href="island.webp" type="image/webp" />
     <script>
       if (window.self !== window.top) {
         document.documentElement.classList.add("is-embed");
@@ -104,6 +108,12 @@
         justify-content: center;
         width: min(100%, 1100px);
         position: relative;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+
+      .stage.is-ready {
+        opacity: 1;
       }
 
       .iphone {
@@ -1862,7 +1872,7 @@
           </button>
         </div>
       </div>
-      <img class="imac-frame" src="imac.svg" alt="" width="640" height="548" decoding="async" />
+      <img class="imac-frame" src="imac.svg" alt="" width="640" height="548" decoding="async" fetchpriority="high" />
       <div class="imac-screen">
         <div class="mac-window" aria-label="grok cat window">
           <div class="mac-titlebar">
@@ -1942,12 +1952,12 @@
       </div>
       <p class="demo-caption" id="demoCaption" role="status" aria-live="polite" hidden></p>
     <div class="iphone" aria-label="iPhone">
-      <img class="iphone-frame" src="iphone.svg" alt="" width="1114" height="1080" decoding="async" />
-      <img class="iphone-fingers" src="fingers.svg" alt="" width="643" height="931" decoding="async" />
+      <img class="iphone-frame" src="iphone.webp" alt="" width="1114" height="1080" decoding="async" fetchpriority="high" />
+      <img class="iphone-fingers" src="fingers.webp" alt="" width="643" height="931" decoding="async" fetchpriority="high" />
       <p class="toggle-caption" id="toggleCaption" role="status" aria-live="polite" hidden></p>
       <div class="iphone-screen">
     <div class="phone" id="phone" aria-label="Lob iPhone screen">
-      <img class="dynamic-island" src="island.svg" alt="" width="112" height="30" decoding="async" aria-hidden="true" />
+      <img class="dynamic-island" src="island.webp" alt="" width="112" height="30" decoding="async" fetchpriority="high" aria-hidden="true" />
       <div class="status-bar" aria-hidden="true">
         <div class="status-time">09:15</div>
         <div class="status-icons">
@@ -2100,6 +2110,35 @@
     </div>
 
     <script>
+      // Show the stage once device chrome images are ready so they appear together.
+      (function revealStageWhenFramesReady() {
+        const stage = document.querySelector(".stage");
+        if (!stage) return;
+        const imgs = Array.from(
+          stage.querySelectorAll(
+            ".imac-frame, .iphone-frame, .iphone-fingers, .dynamic-island"
+          )
+        );
+        const markReady = () => stage.classList.add("is-ready");
+        if (!imgs.length) {
+          markReady();
+          return;
+        }
+        let pending = imgs.length;
+        const done = () => {
+          pending -= 1;
+          if (pending <= 0) markReady();
+        };
+        imgs.forEach((img) => {
+          if (img.complete && img.naturalWidth > 0) done();
+          else {
+            img.addEventListener("load", done, { once: true });
+            img.addEventListener("error", done, { once: true });
+          }
+        });
+        window.setTimeout(markReady, 2500);
+      })();
+
       const fieldWrap = document.querySelector(".field-wrap");
       const fieldPath = document.getElementById("fieldPath");
       const fieldOutline = document.getElementById("fieldOutline");
