@@ -304,7 +304,8 @@
         box-shadow: none;
       }
 
-      /* Bottom: demo buttons — width ⅝ of phone; type matches Send (25px × --iphone-scale). */
+      /* Bottom: run stack = ⅝ of phone, centered. Progress/playback keep full chrome
+         size; JS scales the whole row only when it would exceed Terminal width. */
       html.is-embed-mobile .demo-controls {
         order: 3;
         position: relative !important;
@@ -312,7 +313,7 @@
         right: auto !important;
         top: auto !important;
         bottom: auto !important;
-        transform: none !important;
+        transform-origin: center top;
         margin-top: 4px;
         /* Above captions so pause/resume/exit stay clickable during wait. */
         z-index: 90;
@@ -4775,6 +4776,33 @@
         demoControlsEl.style.transformOrigin = "";
       }
 
+      /** Keep full-size side chrome; shrink the whole row only past Terminal width. */
+      function fitEmbedMobileDemoControls() {
+        if (!demoControlsEl || !isEmbedMobileLayout()) return;
+        const terminal =
+          document.querySelector(".imac-screen") ||
+          document.querySelector(".stage");
+        const avail = terminal ? terminal.clientWidth : 0;
+        const stackW = demoControlsEl.offsetWidth;
+        if (!(avail > 2) || !(stackW > 2)) {
+          demoControlsEl.style.transform = "";
+          demoControlsEl.style.transformOrigin = "";
+          return;
+        }
+        // Match .demo-progress / .demo-playback-btn authored sizes + gaps.
+        const sideLeft = 28 + 10;
+        const sideRight = 34 * 3 + 6 * 2 + 10;
+        const total = stackW + sideLeft + sideRight;
+        if (total > avail + 0.5) {
+          const fit = Math.round((avail / total) * 10000) / 10000;
+          demoControlsEl.style.transform = `scale(${fit})`;
+          demoControlsEl.style.transformOrigin = "center top";
+        } else {
+          demoControlsEl.style.transform = "";
+          demoControlsEl.style.transformOrigin = "";
+        }
+      }
+
       // Button chrome is authored at this iMac width; scale with the live frame.
       const demoControlsRefImacW = 1040;
 
@@ -4969,6 +4997,11 @@
                   ) / 100;
                 imacScreen.style.setProperty(key, `${tokenPx}px`);
               }
+              fitEmbedMobileDemoControls();
+              if (demoProgress && demoProgress.classList.contains("is-visible")) {
+                placeDemoProgressBesideButton();
+              }
+              placeDemoPlaybackControls();
               reportEmbedHeight();
             } else {
               iphone.style.width = "";

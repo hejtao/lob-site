@@ -31,11 +31,12 @@ const features = t.features.items.map((item, index) => ({
   </p>
 </div>
 
-<div class="grid sm:grid-cols-2 md:grid-cols-3 mt-16 gap-16">
+<!-- Portrait: tighter item gaps; sm+ keeps the roomier grid. -->
+<div class="grid sm:grid-cols-2 md:grid-cols-3 mt-10 gap-8 sm:mt-16 sm:gap-16">
   {
     features.map((item) => (
-      <div class="flex gap-4 items-start">
-        <div class="mt-1 bg-black rounded-full  p-2 w-8 h-8 shrink-0">
+      <div class="flex gap-3 sm:gap-4 items-start">
+        <div class="mt-1 bg-black rounded-full p-2 w-8 h-8 shrink-0">
           <Icon class="text-white" name={item.icon} />
         </div>
         <div>
@@ -51,7 +52,7 @@ const features = t.features.items.map((item, index) => ({
               )
             }
           </h3>
-          <p class="text-slate-500 mt-2 leading-relaxed">
+          <p class="text-slate-500 mt-1 sm:mt-2 leading-snug sm:leading-relaxed">
             {item.description}
             {
               item.descriptionEmphasis && (
@@ -66,7 +67,7 @@ const features = t.features.items.map((item, index) => ({
           </p>
           {
             item.commands && (
-              <ul class="mt-2 list-disc space-y-1 pl-4 text-slate-500 leading-relaxed">
+              <ul class="mt-1.5 sm:mt-2 list-disc space-y-0.5 sm:space-y-1 pl-4 text-slate-500 leading-snug sm:leading-relaxed">
                 {item.commands.map((command) => (
                   <li>
                     <span class="font-medium text-slate-700">{command.name}</span> {command.detail}
