@@ -304,8 +304,8 @@
         box-shadow: none;
       }
 
-      /* Bottom: run stack = ⅝ of phone, centered. Progress/playback keep full chrome
-         size; JS scales the whole row only when it would exceed Terminal width. */
+      /* Bottom: run stack = ⅝ of phone, centered. JS scales the whole row (incl. side
+         chrome) with Terminal width; origin is the full-row visual center. */
       html.is-embed-mobile .demo-controls {
         order: 3;
         position: relative !important;
@@ -313,7 +313,6 @@
         right: auto !important;
         top: auto !important;
         bottom: auto !important;
-        transform-origin: center top;
         margin-top: 4px;
         /* Above captions so pause/resume/exit stay clickable during wait. */
         z-index: 90;
@@ -816,13 +815,17 @@
       }
 
       .mac-input-cursor {
-        display: block;
+        display: none;
         /* Track --text-body (same as prompt via em); was fixed 10×20 at 17px. */
         width: 0.59em;
         height: 1.18em;
         background: #c1c1c1;
         flex: 0 0 auto;
         animation: mac-cursor-blink 1.05s steps(1) infinite;
+      }
+
+      .mac-input.is-focused .mac-input-cursor {
+        display: block;
       }
 
       .mac-input.is-sending .mac-input-cursor {
@@ -3247,14 +3250,20 @@
       }
 
       function setMacInputFocused(on = true) {
-        // Mac input never blurs visually; `on` is kept for call-site compatibility.
-        macInput.classList.add("is-focused");
-        if (on && macInputNative) {
-          macInputNative.focus({ preventScroll: true });
+        if (on) {
+          macInput.classList.add("is-focused");
+          if (macInputNative) {
+            macInputNative.focus({ preventScroll: true });
+          }
+          return;
+        }
+        macInput.classList.remove("is-focused");
+        if (macInputNative && document.activeElement === macInputNative) {
+          macInputNative.blur();
         }
       }
 
-      // Clicking the Mac input focuses the native field for typing; it never loses focus style.
+      // Clicking the Mac input focuses the native field for typing.
       macInput.addEventListener("mousedown", (event) => {
         if (event.target === macInputNative) {
           setMacInputFocused(true);
@@ -3271,8 +3280,7 @@
           macInput.classList.add("is-focused");
         });
         macInputNative.addEventListener("blur", () => {
-          // Keep the focused look even if DOM focus moves to the phone.
-          macInput.classList.add("is-focused");
+          macInput.classList.remove("is-focused");
         });
         macInputNative.addEventListener("keydown", (event) => {
           flashMacTypedKey(event);
@@ -3282,7 +3290,9 @@
           submitMacInputFromKeyboard();
         });
       }
-      setMacInputFocused(true);
+      // Idle / refresh: no focus on Mac or phone fields.
+      setMacInputFocused(false);
+      if (field && document.activeElement === field) field.blur();
 
       function submitMacInputFromKeyboard() {
         const text = getMacInputValue().trim();
@@ -4341,6 +4351,7 @@
         demoResumeBtn.disabled = !demoRunning || !demoPaused;
         if (demoExitBtn) demoExitBtn.disabled = !demoRunning;
         placeDemoPlaybackControls();
+        fitEmbedMobileDemoControls();
       }
 
       function placeDemoPlaybackControls() {
@@ -4469,6 +4480,10 @@
         syncSoftKeyboardVisibility();
         if (reset || aborted) {
           await resetDemoStage();
+        } else {
+          // Back to idle: no Mac/phone field focus after a finished demo.
+          setMacInputFocused(false);
+          if (field && document.activeElement === field) field.blur();
         }
       }
 
@@ -4592,6 +4607,7 @@
         }
         placeDemoProgressBesideButton(demoProgressAnchorBtn);
         setDemoProgressValue(0);
+        fitEmbedMobileDemoControls();
         tickDemoProgress();
       }
 
@@ -4646,7 +4662,16 @@
         field.value = "";
         setMacInputValue("");
         macInput.classList.remove("is-receiving", "is-sending");
-        macInput.classList.add("is-focused");
+        // Demo playback keeps a focused Mac look; idle/reset ends unfocused.
+        if (demoRunning) {
+          macInput.classList.add("is-focused");
+        } else {
+          setMacInputFocused(false);
+          if (field && document.activeElement === field) field.blur();
+          if (typeof setSoftKeyboardOpen === "function") {
+            setSoftKeyboardOpen(false);
+          }
+        }
         macMain.querySelectorAll(".mac-line.is-sent").forEach((el) => el.remove());
         setToggleChecked(toggleReturn, false);
         setToggleChecked(toggleShortcuts, false);
@@ -4776,30 +4801,34 @@
         demoControlsEl.style.transformOrigin = "";
       }
 
-      /** Keep full-size side chrome; shrink the whole row only past Terminal width. */
+      // Progress + gap; playback (3×34 + 2×6 + gap) + button shadow bleed.
+      const demoSideLeftPx = 28 + 10;
+      const demoSideRightPx = 34 * 3 + 6 * 2 + 10 + 8;
+
+      /** Scale the whole control row with Terminal width so side chrome never clips.
+          Origin is the visual center of stack+sides (playback is wider than progress). */
       function fitEmbedMobileDemoControls() {
         if (!demoControlsEl || !isEmbedMobileLayout()) return;
+        // Measure at scale 1 first so width math stays stable across resizes.
+        demoControlsEl.style.transform = "";
         const terminal =
           document.querySelector(".imac-screen") ||
           document.querySelector(".stage");
         const avail = terminal ? terminal.clientWidth : 0;
         const stackW = demoControlsEl.offsetWidth;
         if (!(avail > 2) || !(stackW > 2)) {
-          demoControlsEl.style.transform = "";
           demoControlsEl.style.transformOrigin = "";
           return;
         }
-        // Match .demo-progress / .demo-playback-btn authored sizes + gaps.
-        const sideLeft = 28 + 10;
-        const sideRight = 34 * 3 + 6 * 2 + 10;
-        const total = stackW + sideLeft + sideRight;
-        if (total > avail + 0.5) {
-          const fit = Math.round((avail / total) * 10000) / 10000;
-          demoControlsEl.style.transform = `scale(${fit})`;
-          demoControlsEl.style.transformOrigin = "center top";
-        } else {
-          demoControlsEl.style.transform = "";
-          demoControlsEl.style.transformOrigin = "";
+        const inset = 6;
+        const total = stackW + demoSideLeftPx + demoSideRightPx;
+        // Scale around the center of the full row (not the stack alone).
+        const originX =
+          stackW / 2 + (demoSideRightPx - demoSideLeftPx) / 2;
+        demoControlsEl.style.transformOrigin = `${Math.round(originX * 100) / 100}px top`;
+        const fit = Math.min(1, (avail - inset * 2) / total);
+        if (fit < 0.999) {
+          demoControlsEl.style.transform = `scale(${Math.round(fit * 10000) / 10000})`;
         }
       }
 
@@ -4812,27 +4841,50 @@
         // Vertically: middle button center lines up with the stand-foot center.
         const screenL = imacW * 0.022863;
         const screenW = imacW * 0.954275;
-        const buttonsLeft = screenL + screenW * 0.75;
+        let buttonsLeft = screenL + screenW * 0.75;
         // Lock the vertical fraction to the reference iMac size (foot cy minus
         // the old 80px nudge). A fixed -80px drifts upward as the frame shrinks.
         const refH = demoControlsRefImacW * (548 / 640);
         const refY = refH * (539.095 / 548) - 80;
         const standCenterY = imacH * (refY / refH);
-        const scale = Math.max(
+        let scale = Math.max(
           0.5,
           Math.min(1.2, imacW / demoControlsRefImacW)
         );
 
+        // Measure stack at scale 1, then clamp scale/left so cancel stays on-stage.
+        demoControlsEl.style.transform = "";
+        demoControlsEl.style.transformOrigin = "left center";
         demoControlsEl.style.top = `${Math.round(standCenterY)}px`;
         demoControlsEl.style.left = `${Math.round(buttonsLeft)}px`;
         demoControlsEl.style.right = "";
+        const stackW = Math.max(demoControlsEl.offsetWidth, 1);
+        const edgePad = 8;
+        const maxScaleRight =
+          (imacW - edgePad - buttonsLeft) / (stackW + demoSideRightPx);
+        const maxScaleLeft = buttonsLeft / demoSideLeftPx;
+        scale = Math.max(
+          0.35,
+          Math.min(scale, maxScaleRight, maxScaleLeft)
+        );
+        const rightEdge =
+          buttonsLeft + (stackW + demoSideRightPx) * scale;
+        if (rightEdge > imacW - edgePad) {
+          buttonsLeft = Math.max(
+            edgePad + demoSideLeftPx * scale,
+            imacW - edgePad - (stackW + demoSideRightPx) * scale
+          );
+          demoControlsEl.style.left = `${Math.round(buttonsLeft)}px`;
+        }
         // Scale the whole control chrome with the iMac so buttons, progress,
-        // and playback keep relative size and position when the frame shrinks.
-        demoControlsEl.style.transform = `translateY(-50%) scale(${scale})`;
-        demoControlsEl.style.transformOrigin = "left center";
+        // and playback keep relative size and stay inside the frame.
+        demoControlsEl.style.transform = `translateY(-50%) scale(${
+          Math.round(scale * 10000) / 10000
+        })`;
         if (demoProgress && demoProgress.classList.contains("is-visible")) {
           placeDemoProgressBesideButton();
         }
+        placeDemoPlaybackControls();
       }
 
       function isEmbeddedDemo() {
