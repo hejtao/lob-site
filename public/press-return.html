@@ -1450,6 +1450,11 @@
         letter-spacing: 0.06px;
       }
 
+      .shortcut-summary .shortcut-space {
+        background: #ffe9a0;
+        border-radius: 2px;
+      }
+
       .edit-link {
         appearance: none;
         border: 0;
@@ -2031,7 +2036,7 @@
                 aria-label="Text Shortcuts"
               ></button>
             </div>
-            <div class="shortcut-summary" id="shortcutSummary">Slash · / send · / clear</div>
+            <div class="shortcut-summary" id="shortcutSummary">Slash · /<span class="shortcut-space"> </span>send · /<span class="shortcut-space"> </span>clear</div>
             <button class="edit-link" type="button" id="edit" disabled aria-disabled="true">
               Edit Shortcuts
               <svg width="7" height="11" viewBox="0 0 7 11" fill="none" aria-hidden="true">
@@ -2189,11 +2194,100 @@
         "en-US": "Rewrite this in a warmer tone. Keep it under 80 words.",
         "zh-CN": "用更温暖的语气改写这段话，控制在 80 个词以内。",
       };
-      // Text Shortcuts demo: body + trailing "/ send" (only ON path).
+      // Text Shortcuts demo: body + trailing send trigger (only ON path).
       const shortcutsDemoSamples = {
         "en-US": "Write a warmer hero. / send",
-        "zh-CN": "写一句更温暖的标题。 / send",
+        "zh-CN": "写一句更温暖的标题。 /发送",
       };
+      // Locale-aware Text Shortcut triggers + summary line.
+      const shortcutCatalog = {
+        "en-US": {
+          slash: "Slash",
+          send: "/ send",
+          clear: "/ clear",
+        },
+        "zh-CN": {
+          slash: "斜杠",
+          send: "/发送",
+          clear: "/清空",
+        },
+      };
+      const shortcutSummary = document.getElementById("shortcutSummary");
+
+      function currentShortcuts() {
+        return (
+          shortcutCatalog[selectedLocaleId] || shortcutCatalog["en-US"]
+        );
+      }
+
+      /** Highlight the space after `/` in summary triggers (e.g. `/ send`). */
+      function formatShortcutTriggerHtml(trigger) {
+        return String(trigger || "").replace(
+          /\/ /g,
+          '/<span class="shortcut-space"> </span>'
+        );
+      }
+
+      function renderShortcutSummary() {
+        if (!shortcutSummary) return;
+        const s = currentShortcuts();
+        shortcutSummary.innerHTML = [
+          s.slash,
+          formatShortcutTriggerHtml(s.send),
+          formatShortcutTriggerHtml(s.clear),
+        ].join(" · ");
+      }
+
+      const demoButtonCopy = {
+        "en-US": {
+          hotkey: {
+            label: "Play hotkey demo",
+            aria: "Play Mac Control D hotkey demo",
+          },
+          return: {
+            label: "Play return demo",
+            aria: "Play Press Return demo",
+          },
+          shortcuts: {
+            label: "Play shortcuts demo",
+            aria: "Play Text Shortcuts send demo",
+          },
+        },
+        "zh-CN": {
+          hotkey: {
+            label: "播放热键演示",
+            aria: "播放 Mac Control+D 热键演示",
+          },
+          return: {
+            label: "播放回车演示",
+            aria: "播放 Press Return 演示",
+          },
+          shortcuts: {
+            label: "播放快捷指令演示",
+            aria: "播放 Text Shortcuts 发送演示",
+          },
+        },
+      };
+
+      function renderDemoButtonLabels() {
+        const pack =
+          demoButtonCopy[selectedLocaleId] || demoButtonCopy["en-US"];
+        const hotkeyBtn = document.getElementById("runHotkeyDemo");
+        const returnBtn = document.getElementById("runDemo");
+        const shortcutsBtn = document.getElementById("runShortcutsDemo");
+        if (hotkeyBtn) {
+          hotkeyBtn.textContent = pack.hotkey.label;
+          hotkeyBtn.setAttribute("aria-label", pack.hotkey.aria);
+        }
+        if (returnBtn) {
+          returnBtn.textContent = pack.return.label;
+          returnBtn.setAttribute("aria-label", pack.return.aria);
+        }
+        if (shortcutsBtn) {
+          shortcutsBtn.textContent = pack.shortcuts.label;
+          shortcutsBtn.setAttribute("aria-label", pack.shortcuts.aria);
+        }
+      }
       const demoBeats = {
         beforeToggleOnMs: 1000,
         afterToggleOnMs: 1000,
@@ -2265,7 +2359,8 @@
         const toneAt = dictationText.indexOf("tone.");
         const pauseBeforePeriod = toneAt >= 0 ? toneAt + "tone".length : -1;
         const pauseBeforeKeep = dictationText.indexOf("Keep it under 80 words.");
-        const sendAt = dictationText.lastIndexOf("/ send");
+        const sendTrigger = currentShortcuts().send;
+        const sendAt = dictationText.lastIndexOf(sendTrigger);
         const pauseBeforeSend = sendAt >= 0 ? sendAt : -1;
         const tickMs = 42;
         const pauseMs = 700;
@@ -2367,7 +2462,7 @@
         }
       });
 
-      // Typing "/ clear" or "/ send" in the field also runs when Text Shortcuts is on.
+      // Typing the locale clear/send triggers in the field also runs when Text Shortcuts is on.
       let fieldComposing = false;
       field.addEventListener("compositionstart", () => {
         fieldComposing = true;
@@ -2634,6 +2729,8 @@
         const locale = selectedLocale();
         langLabel.textContent = locale.abbr;
         langMirror.textContent = locale.abbr;
+        renderShortcutSummary();
+        renderDemoButtonLabels();
         renderLangMenu();
       }
 
@@ -3128,11 +3225,11 @@
         return { start, end: start + t.length };
       }
 
-      /** Replace `Slash` with `/` when Text Shortcuts is on. */
+      /** Replace slash trigger (`Slash` / `斜杠`) with `/` when Text Shortcuts is on. */
       function applySlashShortcut(rawText) {
         const text = String(rawText || "");
         if (!isTextShortcutsOn()) return { text, triggered: false };
-        const hit = findShortcutHit(text, "Slash");
+        const hit = findShortcutHit(text, currentShortcuts().slash);
         if (!hit) return { text, triggered: false };
         return {
           text: text.slice(0, hit.start) + "/" + text.slice(hit.end),
@@ -3140,21 +3237,23 @@
         };
       }
 
-      /** Clear the phone field when `/ clear` is in the trailing window. */
+      /** Clear the phone field when the locale clear trigger is in the trailing window. */
       function applyClearShortcut(rawText) {
         const text = String(rawText || "");
         if (!isTextShortcutsOn()) return { triggered: false };
-        if (!findShortcutHit(text, "/ clear")) return { triggered: false };
+        if (!findShortcutHit(text, currentShortcuts().clear)) {
+          return { triggered: false };
+        }
         return { triggered: true };
       }
 
-      /** Strip `/ send` and send the remainder when Text Shortcuts is on. */
+      /** Strip the locale send trigger and send the remainder when Text Shortcuts is on. */
       function applySendShortcut(rawText) {
         const text = String(rawText || "");
         if (!isTextShortcutsOn()) {
           return { body: text.trim(), triggered: false };
         }
-        const hit = findShortcutHit(text, "/ send");
+        const hit = findShortcutHit(text, currentShortcuts().send);
         if (!hit) return { body: text.trim(), triggered: false };
         return {
           body: (text.slice(0, hit.start) + text.slice(hit.end)).trim(),
@@ -3815,7 +3914,7 @@
         const toneAt = sample.indexOf("tone.");
         const pauseBeforePeriod = toneAt >= 0 ? toneAt + "tone".length : -1;
         const pauseBeforeKeep = sample.indexOf("Keep it under 80 words.");
-        const sendAt = sample.lastIndexOf("/ send");
+        const sendAt = sample.lastIndexOf(currentShortcuts().send);
         const pauseBeforeSend = sendAt >= 0 ? sendAt : -1;
         let total = 0;
         for (let i = 1; i <= sample.length; i += 1) {
@@ -3849,7 +3948,11 @@
       }
 
       function estimateShortcutsDemoMs(sample) {
-        const body = String(sample || "").replace(/\s*\/ send\s*$/, "").trim();
+        const raw = String(sample || "");
+        const sendTrigger = currentShortcuts().send;
+        const sendAt = raw.lastIndexOf(sendTrigger);
+        const body =
+          sendAt >= 0 ? raw.slice(0, sendAt).trim() : raw.trim();
         return (
           demoBeats.beforeToggleOnMs +
           toggleCaptionHoldMs +
