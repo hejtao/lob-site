@@ -58,11 +58,13 @@ const demoSrc =
     overflow: hidden;
   }
 
-  /* Mobile: terminal + phone + demo buttons stacked. */
+  /* Mobile: terminal + phone + demo buttons stacked.
+     Terminal tiles full iframe width (AR 720×1000); phone/buttons keep width ratios.
+     Frame is taller so the full-width stack is not clipped. */
   @media (max-width: 767px) {
     .hero-frame {
-      aspect-ratio: 390 / 920;
-      max-height: min(84vh, 920px);
+      aspect-ratio: 390 / 1280;
+      max-height: min(92vh, 1280px);
     }
 
     .hero-slot {

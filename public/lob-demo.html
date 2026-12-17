@@ -130,7 +130,8 @@
       }
 
       html.is-embed-mobile body {
-        padding: 8px 12px 10px;
+        /* Full-bleed — Terminal flush to top and sides. */
+        padding: 0 0 10px;
         overflow: auto;
         display: flex;
         flex-direction: column;
@@ -142,7 +143,8 @@
         width: 100%;
         max-width: 100%;
         min-width: 0;
-        height: 100%;
+        height: auto;
+        min-height: 100%;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -152,10 +154,14 @@
 
       html.is-embed-mobile .imac {
         /* Lengths need units — unitless calc() makes width invalid and .iphone collapses to 0.
-           Design refs share one --mac-scale: Terminal 720×696 (h +50%), phone 500 (relative to Terminal),
-           demo controls 400. JS fits the stack and sets --mac-scale; do not size phone alone. */
+           Vertical stack: Terminal is always 100% wide (aspect locked). Phone and demo
+           buttons keep fixed width ratios to Terminal (500∶720 and 400∶720). One shared
+           --mac-scale = Terminal visual width / 720 drives .mac-window + chrome. */
         --mac-logical-w: 720px;
-        --mac-logical-h: 696px;
+        /* AR locked at 720×1000. aspect-ratio needs unitless numbers — px vars are ignored. */
+        --mac-logical-h: 1000px;
+        --mac-aspect-w: 720;
+        --mac-aspect-h: 1000;
         --mac-scale: 0.51;
         --iphone-ref-w: 500px;
         --demo-ref-w: 400px;
@@ -166,7 +172,7 @@
         width: 100%;
         max-width: 100%;
         min-width: 0 !important;
-        height: 100%;
+        height: auto;
         aspect-ratio: auto !important;
         /* visible so toggle-caption beside the phone is not clipped */
         overflow: visible;
@@ -176,14 +182,16 @@
         display: none !important;
       }
 
-      /* Top: terminal — size set by JS from shared --mac-scale; shape 720×696. */
+      /* Top: Terminal tiles full stage width; aspect 720×1000 stays fixed. */
       html.is-embed-mobile .imac-screen {
         order: 1;
         position: relative !important;
         left: auto !important;
         top: auto !important;
-        width: calc(var(--mac-logical-w) * var(--mac-scale));
-        height: calc(var(--mac-logical-h) * var(--mac-scale));
+        width: 100%;
+        /* Unitless ratio only — `720px / 1392px` is invalid and was silently ignored. */
+        aspect-ratio: var(--mac-aspect-w) / var(--mac-aspect-h);
+        height: auto;
         min-height: 0;
         max-width: 100%;
         max-height: none;
@@ -192,7 +200,6 @@
         overflow: hidden;
         z-index: 1;
         box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
-        aspect-ratio: auto;
       }
 
       html.is-embed-mobile .mac-window {
@@ -231,7 +238,7 @@
         padding: 0;
       }
 
-      /* Middle: iPhone — width = --iphone-ref-w × same --mac-scale as Terminal (500∶720). */
+      /* Middle: iPhone — width stays 500∶720 of Terminal; artboard AR 361∶730 locked. */
       html.is-embed-mobile .iphone {
         --iphone-scale: 0.476;
         --iphone-logical-w: 361;
@@ -245,7 +252,7 @@
         position: relative !important;
         left: auto !important;
         top: auto !important;
-        width: calc(var(--iphone-ref-w) * var(--mac-scale));
+        width: calc(100% * var(--iphone-ref-w) / var(--mac-logical-w));
         max-width: none;
         height: auto;
         aspect-ratio: var(--iphone-logical-w) / var(--iphone-logical-h);
@@ -286,7 +293,7 @@
         box-shadow: none;
       }
 
-      /* Bottom: demo buttons — ref 400px, same --mac-scale as phone. */
+      /* Bottom: demo buttons — width 400∶720 of Terminal; padding/type via --mac-scale. */
       html.is-embed-mobile .demo-controls {
         order: 3;
         position: relative !important;
@@ -299,7 +306,7 @@
         /* Above captions so pause/resume/exit stay clickable during wait. */
         z-index: 90;
         flex: 0 0 auto;
-        width: calc(var(--demo-ref-w) * var(--mac-scale));
+        width: calc(100% * var(--demo-ref-w) / var(--mac-logical-w));
         min-width: 0;
         align-self: center;
       }
@@ -4130,9 +4137,9 @@
         stopWaitingState();
         clearTerminalResult();
         setTokenUsageK(0);
-        // Press Return off: append onto whatever is already in the Mac input.
-        const existing = pressReturn ? "" : getMacInputValue();
-        if (pressReturn) setMacInputValue("");
+        // Always append onto whatever is already in the Mac input (cursor at end).
+        // Press Return on: after typing, submit the full field and clear; off: leave text.
+        const existing = getMacInputValue();
         macInput.classList.add("is-receiving");
         macInput.classList.remove("is-sending");
 
@@ -4160,6 +4167,7 @@
                 resolveTerminalSend(true);
                 return;
               }
+              const submitted = existing + text;
               macInput.classList.add("is-sending");
               terminalSubmitTimer = window.setTimeout(async () => {
                 terminalSubmitTimer = 0;
@@ -4174,7 +4182,7 @@
                     stopTerminalSend();
                     return;
                   }
-                  appendTerminalLine(text, true);
+                  appendTerminalLine(submitted, true);
                   setMacInputValue("");
                   macInput.classList.remove("is-sending");
                   // Enter press + caption first; let the line land before waiting starts.
@@ -4830,47 +4838,34 @@
                 "1"
               );
               const stage = document.querySelector(".stage");
-              const controls = document.getElementById("demoControls");
               const imacCs = getComputedStyle(imac);
               const macLogicalW =
                 parseFloat(imacCs.getPropertyValue("--mac-logical-w")) || 720;
-              const macLogicalH =
-                parseFloat(imacCs.getPropertyValue("--mac-logical-h")) || 696;
               const phoneRefW =
-                parseFloat(imacCs.getPropertyValue("--iphone-ref-w")) || 210;
-              const iphoneCs = getComputedStyle(iphone);
-              const phoneLogicalW =
-                parseFloat(iphoneCs.getPropertyValue("--iphone-logical-w")) ||
-                361;
-              const phoneLogicalH =
-                parseFloat(iphoneCs.getPropertyValue("--iphone-logical-h")) ||
-                730;
-              const phoneRefH =
-                phoneLogicalW > 0
-                  ? (phoneRefW * phoneLogicalH) / phoneLogicalW
-                  : phoneRefW;
-              const stageW = stage ? stage.clientWidth : 0;
-              const stageH = stage ? stage.clientHeight : 0;
-              const controlsH = controls
-                ? controls.getBoundingClientRect().height
-                : 0;
-              const gap = 12;
-              const stackDesignH = macLogicalH + phoneRefH;
-              const availH = Math.max(80, stageH - controlsH - gap);
-              const scaleByW =
-                stageW > 2 && macLogicalW > 2 ? stageW / macLogicalW : 1;
-              const scaleByH =
-                availH > 2 && stackDesignH > 2 ? availH / stackDesignH : scaleByW;
-              const macScale = Math.min(scaleByW, scaleByH, 1.2);
+                parseFloat(imacCs.getPropertyValue("--iphone-ref-w")) || 500;
+              // Terminal is CSS width:100% with locked aspect; scale from its visual width
+              // only (do not height-fit — that shrinks Terminal below full width).
+              const macLogicalH =
+                parseFloat(imacCs.getPropertyValue("--mac-logical-h")) || 1000;
+              const terminalW = imacScreen.clientWidth || (stage ? stage.clientWidth : 0);
+              const macScale =
+                terminalW > 2 && macLogicalW > 2 ? terminalW / macLogicalW : 1;
               const scaleStr = String(Math.round(macScale * 10000) / 10000);
               imac.style.setProperty("--mac-scale", scaleStr);
-              // Clear any stale inline sizes from earlier experiments.
+              // Belt-and-suspenders: pin height from width so a bad aspect-ratio cannot
+              // collapse the Terminal back to content height.
               imacScreen.style.width = "";
-              imacScreen.style.height = "";
+              if (terminalW > 2 && macLogicalW > 2) {
+                const terminalH =
+                  Math.round(((terminalW * macLogicalH) / macLogicalW) * 100) / 100;
+                imacScreen.style.height = `${terminalH}px`;
+              } else {
+                imacScreen.style.height = "";
+              }
               iphone.style.width = "";
               iphone.style.maxWidth = "";
 
-              // Screen hole ≈ 89.0113% of chrome width (phoneRefW * mac-scale).
+              // Screen hole ≈ 89.0113% of chrome width (phoneRefW ratio × Terminal width).
               const holeW = phoneRefW * macScale * 0.890113;
               const logicalW =
                 parseFloat(
