@@ -1096,10 +1096,10 @@
       }
 
       .demo-caption {
-        /* Chin area, clear of the phone screen — sit to the right of the hand. */
+        /* Desktop top set by placeDemoCaptionAtMacInput() — red-dot center on Mac input. */
         position: absolute;
         left: calc(69% - 5px);
-        top: calc(var(--imac-chin-top) + var(--imac-chin-height) * 0.5);
+        top: 0;
         z-index: 6;
         display: flex;
         align-items: flex-start;
@@ -1115,7 +1115,8 @@
         letter-spacing: -0.2px;
         line-height: 1.15;
         text-align: left;
-        transform: translateY(calc(-50% + 6px));
+        /* Pin red-dot center (0.42em margin + 5px radius) to `top`. */
+        transform: translateY(calc(-0.42em - 5px + 6px));
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.22s ease, transform 0.22s ease;
@@ -1133,7 +1134,7 @@
 
       .demo-caption.is-visible {
         opacity: 1;
-        transform: translateY(-50%);
+        transform: translateY(calc(-0.42em - 5px));
       }
 
       .return-block {
@@ -1682,21 +1683,13 @@
         "en-US": "Rewrite this in a warmer tone. Keep it under 80 words.",
         "zh-CN": "用更温暖的语气改写这段话，控制在 80 个词以内。",
       };
-      // Press Return demo script: short OFF contrast, full ON sample.
+      // Press Return demo script: turn ON, then dictate + Send + result.
       const demoSamples = {
-        "en-US": {
-          off: "Write a warmer hero.",
-          on: "Rewrite this in a warmer tone. Keep it under 80 words.",
-        },
-        "zh-CN": {
-          off: "写一句更温暖的标题。",
-          on: "用更温暖的语气改写这段话，控制在 80 个词以内。",
-        },
+        "en-US": "Rewrite this in a warmer tone. Keep it under 80 words.",
+        "zh-CN": "用更温暖的语气改写这段话，控制在 80 个词以内。",
       };
       const demoBeats = {
-        openHoldMs: 800,
-        afterDictationMs: 600,
-        afterOffSendMs: 400,
+        beforeToggleOnMs: 1000,
         afterToggleOnMs: 900,
         beforeOnSendMs: 400,
         afterResultMs: 1200,
@@ -1991,6 +1984,9 @@
         macWaitingSpinner.textContent = waitingFrames[0];
         macWaiting.classList.add("is-visible");
         macWindow.classList.add("is-waiting");
+        if (demoCaption.classList.contains("is-visible")) {
+          placeDemoCaptionAtMacInput();
+        }
 
         let frame = 0;
         waitingSpinnerTimer = window.setInterval(() => {
@@ -2032,13 +2028,11 @@
       const captionHoldMs = 5000;
       const captionCopy = {
         "en-US": {
-          offLanded: "It only typed into the input.",
           onSubmitted: "Return was pressed for you.",
           toggleOff: "OFF",
           toggleOn: "ON",
         },
         "zh-CN": {
-          offLanded: "只是打进了输入框。",
           onSubmitted: "已经替你按了回车。",
           toggleOff: "OFF",
           toggleOn: "ON",
@@ -2121,6 +2115,21 @@
         macEnterKey.classList.add("is-visible");
       }
 
+      function placeDemoCaptionAtMacInput() {
+        const imac = document.querySelector(".imac");
+        const macInput = document.getElementById("macInput");
+        if (!imac || !macInput || !demoCaption) return;
+        if (window.matchMedia("(max-width: 430px)").matches) {
+          demoCaption.style.top = "";
+          return;
+        }
+        const imacRect = imac.getBoundingClientRect();
+        const inputRect = macInput.getBoundingClientRect();
+        if (imacRect.height < 2 || inputRect.height < 2) return;
+        const top = inputRect.top + inputRect.height / 2 - imacRect.top;
+        demoCaption.style.top = `${Math.round(top)}px`;
+      }
+
       function hideDemoCaption() {
         window.clearTimeout(demoCaptionTimer);
         demoCaptionTimer = 0;
@@ -2135,6 +2144,7 @@
           if (!demoCaption.classList.contains("is-visible")) {
             demoCaption.hidden = true;
             demoCaption.textContent = "";
+            demoCaption.style.top = "";
           }
         }, 220);
       }
@@ -2150,6 +2160,7 @@
           demoCaptionDoneResolve = resolve;
           demoCaption.hidden = false;
           demoCaption.textContent = message;
+          placeDemoCaptionAtMacInput();
           demoCaption.classList.remove("is-visible");
           void demoCaption.offsetWidth;
           demoCaption.classList.add("is-visible");
@@ -2187,12 +2198,9 @@
               terminalSendTimer = 0;
               macInput.classList.remove("is-receiving");
               if (!pressReturn) {
-                // First caption: hold 5s, then clear the Mac input and continue.
-                showDemoCaption(captionFor("offLanded")).then(() => {
-                  macInputText.textContent = "";
-                  terminalBusy = false;
-                  resolve(true);
-                });
+                // Toggle off: text lands in the Mac input only — no Return, no caption.
+                terminalBusy = false;
+                resolve(true);
                 return;
               }
               macInput.classList.add("is-sending");
@@ -2263,26 +2271,18 @@
         runDemoBtn.disabled = true;
         try {
           await resetDemoStage();
-          // Announce Press Return is off, near the toggle.
-          await showToggleStateCaption(false);
-          await demoPause(demoBeats.openHoldMs);
+          await demoPause(demoBeats.beforeToggleOnMs);
 
-          const samples = demoLocaleSamples();
-
-          // Beat 1–2: dictate short line, Send with Press Return OFF → lands in input.
-          await startDictationTyping(samples.off);
-          await demoPause(demoBeats.afterDictationMs);
-          await sendPhoneTextToTerminal(samples.off);
-          await demoPause(demoBeats.afterOffSendMs);
-
-          // Beat 3: turn Press Return ON (pulse) and announce On near the toggle.
+          // Turn Press Return ON (pulse) and announce On near the toggle.
           await setToggleChecked(toggleReturn, true, { pulse: true, announce: true });
           await demoPause(demoBeats.afterToggleOnMs);
 
-          // Beat 4–5: dictate full sample, Send with Press Return ON → submit + result.
-          await startDictationTyping(samples.on);
+          const sample = demoLocaleSamples();
+
+          // Dictate, Send with Press Return ON → submit + result.
+          await startDictationTyping(sample);
           await demoPause(demoBeats.beforeOnSendMs);
-          await sendPhoneTextToTerminal(samples.on);
+          await sendPhoneTextToTerminal(sample);
           await demoPause(demoBeats.afterResultMs);
         } finally {
           demoRunning = false;
@@ -2308,6 +2308,7 @@
             iphone.style.top = "";
             iphone.style.width = "";
             iphone.style.removeProperty("--iphone-scale");
+            demoCaption.style.top = "";
             return;
           }
           const imacW = imac.clientWidth;
@@ -2365,6 +2366,9 @@
           updateFieldOutline();
           if (toggleCaption.classList.contains("is-visible")) {
             placeToggleCaptionBesideButton();
+          }
+          if (demoCaption.classList.contains("is-visible")) {
+            placeDemoCaptionAtMacInput();
           }
         });
       }
