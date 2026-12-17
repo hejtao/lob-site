@@ -136,6 +136,8 @@
         /* Height follows content; parent iframe sizes via postMessage (no nested scroll). */
         height: auto;
         min-height: 0;
+        max-width: 100%;
+        overflow-x: hidden;
         /* Soft tint while phone chrome loads (avoids a stark white hole). */
         background:
           radial-gradient(800px 420px at 50% -8%, #f3f5f8 0%, transparent 55%),
@@ -144,9 +146,10 @@
 
       html.is-embed-mobile body,
       html.is-embed.is-embed-mobile body {
-        /* Full-bleed — flush top/sides/bottom; override is-embed’s 24px bottom pad. */
-        padding: 0;
-        overflow: hidden;
+        /* Flush top/sides; keep a little gray below the demo buttons. */
+        padding: 0 0 16px;
+        overflow-x: hidden;
+        overflow-y: hidden;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -163,7 +166,8 @@
         flex-direction: column;
         align-items: center;
         justify-content: flex-start;
-        overflow: visible;
+        /* Clip scaled Terminal layout width so the iframe cannot widen the page. */
+        overflow-x: hidden;
       }
 
       html.is-embed-mobile .imac {
@@ -192,8 +196,8 @@
         min-width: 0 !important;
         height: auto;
         aspect-ratio: auto !important;
-        /* visible so toggle-caption beside the phone is not clipped */
-        overflow: visible;
+        /* Clip mac-window's pre-transform width (100%/mac-scale) from widening scroll. */
+        overflow-x: hidden;
       }
 
       html.is-embed-mobile .imac-frame {
@@ -323,15 +327,17 @@
         box-shadow: none;
       }
 
-      /* Bottom: run stack = ⅝ of phone, centered. JS scales the whole row (incl. side
-         chrome) with Terminal width; origin is the full-row visual center. */
+      /* Bottom: run stack stays centered (⅝ of phone). Progress/playback stay absolute
+         beside it; --demo-side-scale shrinks only those controls so cancel fits. */
       html.is-embed-mobile .demo-controls {
+        --demo-side-scale: 1;
         order: 3;
         position: relative !important;
         left: auto !important;
         right: auto !important;
         top: auto !important;
         bottom: auto !important;
+        transform: none !important;
         margin-top: 4px;
         /* Above captions so pause/resume/exit stay clickable during wait. */
         z-index: 90;
@@ -357,6 +363,29 @@
         width: 100%;
       }
 
+      html.is-embed-mobile .demo-progress {
+        width: calc(28px * var(--demo-side-scale));
+        height: calc(28px * var(--demo-side-scale));
+        right: calc(100% + 10px * var(--demo-side-scale));
+        left: auto;
+      }
+
+      html.is-embed-mobile .demo-playback {
+        left: calc(100% + 10px * var(--demo-side-scale));
+        right: auto;
+        gap: calc(6px * var(--demo-side-scale));
+      }
+
+      html.is-embed-mobile .demo-playback-btn {
+        width: calc(34px * var(--demo-side-scale));
+        height: calc(34px * var(--demo-side-scale));
+      }
+
+      html.is-embed-mobile .demo-playback-btn svg {
+        width: calc(14px * var(--demo-side-scale));
+        height: calc(14px * var(--demo-side-scale));
+      }
+
       /* Captions: left/top from placeDemoCaption*; 30px × --mac-scale. */
       html.is-embed-mobile .demo-caption {
         position: absolute !important;
@@ -365,12 +394,13 @@
         top: 0;
         bottom: auto;
         z-index: 80;
-        max-width: none;
+        max-width: calc(100% - 12px);
         font-size: calc(30px * var(--mac-scale));
         gap: calc(9px * var(--mac-scale));
         color: #ff3b30;
         pointer-events: none;
         white-space: nowrap;
+        box-sizing: border-box;
       }
 
       /* Send caption: nowrap by default; JS adds .is-wrapped only if it overflows. */
@@ -4395,6 +4425,7 @@
       function placeDemoPlaybackControls() {
         const playback = document.getElementById("demoPlayback");
         if (!playback || !demoProgressAnchorBtn) return;
+        playback.style.marginTop = "";
         // Sit on the right of the active demo button, vertically centered on it.
         const top =
           demoProgressAnchorBtn.offsetTop +
@@ -4600,6 +4631,7 @@
 
       function placeDemoProgressBesideButton(button = demoProgressAnchorBtn) {
         if (!demoProgress || !button || !demoRunStack) return;
+        demoProgress.style.marginTop = "";
         const top =
           button.offsetTop + (button.offsetHeight - demoProgress.offsetHeight) / 2;
         demoProgress.style.top = `${Math.round(top)}px`;
@@ -4843,31 +4875,33 @@
       const demoSideLeftPx = 28 + 10;
       const demoSideRightPx = 34 * 3 + 6 * 2 + 10 + 8;
 
-      /** Scale the whole control row with Terminal width so side chrome never clips.
-          Origin is the visual center of stack+sides (playback is wider than progress). */
+      /** Keep the run stack fixed; shrink only side chrome so it fits in Terminal. */
       function fitEmbedMobileDemoControls() {
         if (!demoControlsEl || !isEmbedMobileLayout()) return;
-        // Measure at scale 1 first so width math stays stable across resizes.
         demoControlsEl.style.transform = "";
+        demoControlsEl.style.transformOrigin = "";
         const terminal =
           document.querySelector(".imac-screen") ||
           document.querySelector(".stage");
         const avail = terminal ? terminal.clientWidth : 0;
         const stackW = demoControlsEl.offsetWidth;
         if (!(avail > 2) || !(stackW > 2)) {
-          demoControlsEl.style.transformOrigin = "";
+          demoControlsEl.style.setProperty("--demo-side-scale", "1");
           return;
         }
-        const inset = 6;
-        const total = stackW + demoSideLeftPx + demoSideRightPx;
-        // Scale around the center of the full row (not the stack alone).
-        const originX =
-          stackW / 2 + (demoSideRightPx - demoSideLeftPx) / 2;
-        demoControlsEl.style.transformOrigin = `${Math.round(originX * 100) / 100}px top`;
-        const fit = Math.min(1, (avail - inset * 2) / total);
-        if (fit < 0.999) {
-          demoControlsEl.style.transform = `scale(${Math.round(fit * 10000) / 10000})`;
-        }
+        // Stack stays centered; each side may use at most half the leftover width.
+        const inset = 4;
+        const sideRoom = Math.max(0, (avail - stackW) / 2 - inset);
+        const scale = Math.min(
+          1,
+          sideRoom / demoSideLeftPx,
+          sideRoom / demoSideRightPx
+        );
+        const next =
+          Number.isFinite(scale) && scale > 0
+            ? Math.round(Math.max(0.35, scale) * 10000) / 10000
+            : 1;
+        demoControlsEl.style.setProperty("--demo-side-scale", String(next));
       }
 
       // Button chrome is authored at this iMac width; scale with the live frame.

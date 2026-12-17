@@ -76,7 +76,10 @@ const demoSrc =
       aspect-ratio: auto;
       max-height: none;
       height: auto;
-      overflow: visible;
+      /* Clip iframe overflow so Chrome mobile cannot rubber-band sideways.
+         (overflow-x:hidden + overflow-y:visible collapses to both auto in some engines.) */
+      overflow: hidden;
+      max-width: 100%;
       /* Soft stand-in while the iframe boots (matches lob-demo mobile tint). */
       background: linear-gradient(180deg, #f5f6f8 0%, #eef1f4 100%);
       border-radius: 12px;
@@ -88,6 +91,7 @@ const demoSrc =
       position: static;
       inset: auto;
       width: 100%;
+      max-width: 100%;
       /* Height from lob-demo-height; short min until first report (not 1100px). */
       height: auto;
       min-height: 480px;
