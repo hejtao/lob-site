@@ -36,10 +36,7 @@ export type Dictionary = {
   hero: {
     lines: string[];
     body: string;
-    videoLabel: string;
-    loading: string;
-    fullscreen: string;
-    exitFullscreen: string;
+    demoLabel: string;
   };
   features: {
     title: string;
@@ -89,10 +86,7 @@ const en: Dictionary = {
   hero: {
     lines: ["Speak on your iPhone. ", "Talk to any AI app on your Mac."],
     body: "Use In-app Dictation, or a keyboard. Lob types what you enter into the AI app open on your Mac, right where the cursor is.",
-    videoLabel: "Speaking on an iPhone to an AI app on a Mac",
-    loading: "Loading video",
-    fullscreen: "Play fullscreen",
-    exitFullscreen: "Exit fullscreen",
+    demoLabel: "Interactive Lob demo: dictate on iPhone into a Mac AI app",
   },
   features: {
     title: "Features",
@@ -268,10 +262,7 @@ const zh: Dictionary = {
   hero: {
     lines: ["在 iPhone 上说话，", "跟 Mac 上的任意 AI 应用对话。"],
     body: "用应用内听写，或输入法。Lob 会把文字输入到 Mac 上正在打开的 AI 应用里，就在光标所在的位置。",
-    videoLabel: "在 iPhone 上说话，内容进入 Mac 上的 AI 应用",
-    loading: "视频加载中",
-    fullscreen: "全屏播放",
-    exitFullscreen: "退出全屏",
+    demoLabel: "Lob 交互演示：在 iPhone 上听写，内容进入 Mac 上的 AI 应用",
   },
   features: {
     title: "功能",

@@ -4,6 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Press Return for me — Lob</title>
+    <script>
+      if (window.self !== window.top) {
+        document.documentElement.classList.add("is-embed");
+      }
+    </script>
     <style>
       :root {
         --bg: #ffffff;
@@ -62,6 +67,35 @@
         place-items: center;
         /* Extra bottom room for demo controls under the iMac. */
         padding: 24px 12px 88px;
+      }
+
+      /* Homepage hero iframe: fill the frame, tighten chrome around the stage. */
+      html.is-embed,
+      html.is-embed body {
+        height: 100%;
+        min-height: 100%;
+        background: transparent;
+      }
+
+      html.is-embed body {
+        /* Pin stage to the top so the homepage subtitle sits close to the iMac.
+           Extra height below is for the hand + three demo buttons. */
+        padding: 0 0 72px;
+        overflow: hidden;
+        place-items: start center;
+        align-content: start;
+      }
+
+      /* Enlarge via layout sizes only — never transform:scale on .stage.
+         Captions/controls use getBoundingClientRect vs CSS top/left; a parent
+         scale would skew those relative positions. */
+      html.is-embed .stage {
+        width: min(100%, 1180px);
+      }
+
+      html.is-embed .imac {
+        max-width: 1100px;
+        min-width: 0;
       }
 
       .stage {
@@ -2793,6 +2827,14 @@
       });
 
       renderLangMenu();
+      try {
+        const lang = new URLSearchParams(window.location.search).get("lang");
+        if (lang === "zh-CN" || lang === "en-US") {
+          setLocale(lang);
+        }
+      } catch (_) {
+        /* ignore bad query */
+      }
 
       const macMain = document.getElementById("macMain");
       const macInput = document.getElementById("macInput");
@@ -4207,7 +4249,11 @@
         demoControlsEl.style.top = "";
         demoControlsEl.style.width = "";
         demoControlsEl.style.transform = "";
+        demoControlsEl.style.transformOrigin = "";
       }
+
+      // Button chrome is authored at this iMac width; scale with the live frame.
+      const demoControlsRefImacW = 1040;
 
       function syncDemoControlLayout(iphoneLeft, iphoneW, imacW, imacH) {
         if (!demoControlsEl) return;
@@ -4216,13 +4262,23 @@
         const screenL = imacW * 0.022863;
         const screenW = imacW * 0.954275;
         const buttonsLeft = screenL + screenW * 0.75;
-        // imac.svg foot ellipse cy≈539.095 in viewBox 640×548; nudge up 80px.
-        const standCenterY = imacH * (539.095 / 548) - 80;
+        // Lock the vertical fraction to the reference iMac size (foot cy minus
+        // the old 80px nudge). A fixed -80px drifts upward as the frame shrinks.
+        const refH = demoControlsRefImacW * (548 / 640);
+        const refY = refH * (539.095 / 548) - 80;
+        const standCenterY = imacH * (refY / refH);
+        const scale = Math.max(
+          0.5,
+          Math.min(1.2, imacW / demoControlsRefImacW)
+        );
 
         demoControlsEl.style.top = `${Math.round(standCenterY)}px`;
         demoControlsEl.style.left = `${Math.round(buttonsLeft)}px`;
         demoControlsEl.style.right = "";
-        demoControlsEl.style.transform = "translateY(-50%)";
+        // Scale the whole control chrome with the iMac so buttons, progress,
+        // and playback keep relative size and position when the frame shrinks.
+        demoControlsEl.style.transform = `translateY(-50%) scale(${scale})`;
+        demoControlsEl.style.transformOrigin = "left center";
         if (demoProgress && demoProgress.classList.contains("is-visible")) {
           placeDemoProgressBesideButton();
         }

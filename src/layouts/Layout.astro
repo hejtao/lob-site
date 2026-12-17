@@ -60,7 +60,6 @@ const preloadDisplayFont = locale !== "zh";
       href={cherryBombLob}
       crossorigin
     />
-    {/* Homepage injects mobile hero preloads after fonts. */}
     <slot name="head" />
     <link rel="icon" type="image/webp" href={favicon.src} />
     <meta name="generator" content={Astro.generator} />
@@ -82,7 +81,7 @@ const preloadDisplayFont = locale !== "zh";
     <style is:global>
       /* Improve Page speed */
       /* https://css-tricks.com/almanac/properties/c/content-visibility/ */
-      img:not(.hero-poster):not(.download-art) {
+      img:not(.download-art) {
         content-visibility: auto;
       }
     </style>
