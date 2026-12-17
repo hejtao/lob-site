@@ -18,19 +18,19 @@ const menuitems = [
 ---
 
 <Container>
-  <header class="flex flex-col lg:flex-row justify-between items-center my-5">
+  <header class="my-5 flex max-w-full flex-col items-center justify-between lg:flex-row">
     <Astronav>
-      <div class="flex w-full lg:w-auto items-center justify-between">
-        <a href={home} class="flex items-center gap-2">
+      <div class="flex w-full min-w-0 max-w-full items-center justify-between gap-2 lg:w-auto">
+        <a href={home} class="flex min-w-0 items-center gap-2">
           <AppIcon />
-          <span class="flex flex-col leading-tight">
+          <span class="flex min-w-0 flex-col leading-tight">
             <span class="font-sans text-lg font-bold tracking-tight text-black">Lob</span>
-            <span class="text-xs font-normal not-italic text-slate-500">{t.nav.tagline}</span>
+            <span class="truncate text-xs font-normal not-italic text-slate-500">{t.nav.tagline}</span>
           </span>
         </a>
-        <div class="flex items-center gap-3 lg:hidden">
+        <div class="flex shrink-0 items-center gap-2 lg:hidden">
           <LanguageSwitch />
-          <MenuIcon class="w-4 h-4 text-gray-800" />
+          <MenuIcon class="h-4 w-4 text-gray-800" />
         </div>
       </div>
       <MenuItems class="hidden w-full lg:w-auto mt-2 lg:flex lg:mt-0">
@@ -94,3 +94,17 @@ const menuitems = [
     </div>
   </header>
 </Container>
+
+<style>
+  /* MenuIcon button has no class hook; trim UA padding so it fits the mobile row. */
+  :global(#astronav-menu) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    line-height: 0;
+  }
+</style>
