@@ -1,0 +1,2385 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Press Return for me — Lob</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --ink: #101010;
+        --secondary: #8e8e93;
+        --secondary-strong: #8e8e93;
+        --hint: #8e8e93;
+        --border: rgba(60, 60, 67, 0.3);
+        --border-soft: #efeff0;
+        --green: #34c759;
+        --blue: #0088ff;
+        --blue-press: #0077e0;
+        --pro: #0088ff;
+        --toggle-track-off: #e9e9eb;
+        --phone-w: 393px;
+        --phone-h: 780px;
+        --field-radius: 8px;
+        --notch-r: 44px;
+        --notch-down: 4px;
+        --pad-x: 16px;
+        /* SF Text styles at default Dynamic Type (lob ContentView / ReplacementTextEditor). */
+        --text-body: 17px;
+        --text-subheadline: 15px;
+        --text-caption: 12px;
+        --text-caption2: 11px;
+        --text-status: 16px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background:
+          radial-gradient(1200px 600px at 50% -10%, #f3f5f8 0%, transparent 55%),
+          linear-gradient(180deg, #eceff3 0%, #dfe3e8 100%);
+        font-family:
+          -apple-system,
+          BlinkMacSystemFont,
+          "SF Pro Text",
+          "SF Pro Display",
+          "Helvetica Neue",
+          Helvetica,
+          Arial,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        color: var(--ink);
+      }
+
+      body {
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px 12px;
+      }
+
+      .stage {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: min(100%, 1100px);
+      }
+
+      .iphone {
+        /* Inner display inside iphone.svg frame image (viewBox 1114×1080; frame rect 376.31,151.51,358.62×728.81; hole ≈5.18%/2.18%/89.63%/95.63% of frame) */
+        --iphone-scale: 0.6;
+        --iphone-screen-left: 35.4206%;
+        --iphone-screen-top: 15.5000%;
+        --iphone-screen-width: 28.8446%;
+        --iphone-screen-height: 64.5093%;
+        position: absolute;
+        z-index: 5;
+        /* left/top/width set by syncPhoneScreenToImac() — overlays right side of iMac screen */
+        width: calc(var(--phone-w) / 0.288446 * var(--iphone-scale));
+        max-width: none;
+        aspect-ratio: 1114 / 1080;
+        pointer-events: auto;
+      }
+
+      .iphone-frame {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+        user-select: none;
+      }
+
+      /* Fingertips over the right phone edge (fingers.svg 643×931 on the 1114×1080 artboard) */
+      .iphone-fingers {
+        position: absolute;
+        left: 23.5%;
+        top: 11.2%;
+        width: 57.72%;
+        height: 86.204%;
+        display: block;
+        pointer-events: none;
+        user-select: none;
+        z-index: 3;
+      }
+
+      .iphone-screen {
+        position: absolute;
+        left: var(--iphone-screen-left);
+        top: var(--iphone-screen-top);
+        width: var(--iphone-screen-width);
+        height: var(--iphone-screen-height);
+        z-index: 1;
+        overflow: hidden;
+        border-radius: 12.5% / 6.5%;
+        background: var(--bg);
+      }
+
+      .imac {
+        /* Screen rect in imac.svg (inside 2px stroke): x≈14.63 y≈15.27 w≈610.74 h≈343.49, viewBox 640×548 */
+        --imac-screen-left: 2.2863%;
+        --imac-screen-top: 2.7858%;
+        --imac-screen-width: 95.4275%;
+        --imac-screen-height: 62.6812%;
+        /* Chin band under the screen in imac.svg (y 374.026→438.272 / 548) */
+        --imac-chin-top: 68.253%;
+        --imac-chin-height: 11.723%;
+        flex: 1 1 auto;
+        position: relative;
+        overflow: visible;
+        min-width: 560px;
+        max-width: 1040px;
+        width: 100%;
+        aspect-ratio: 640 / 548;
+        align-self: center;
+      }
+
+      .imac-frame {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+        user-select: none;
+      }
+
+      .imac-screen {
+        position: absolute;
+        left: var(--imac-screen-left);
+        top: var(--imac-screen-top);
+        width: var(--imac-screen-width);
+        height: var(--imac-screen-height);
+        z-index: 1;
+        overflow: hidden;
+        border-radius: 0;
+        background: #1e1e1e;
+      }
+
+      .mac-window {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        max-height: none;
+        background: #1e1e1e;
+        border-radius: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        box-shadow: none;
+      }
+
+      .mac-titlebar {
+        flex: 0 0 auto;
+        height: 44px;
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #2a2a2a;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        user-select: none;
+      }
+
+      .mac-traffic {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex: 0 0 auto;
+      }
+
+      .mac-traffic span {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        display: block;
+      }
+
+      .mac-traffic .close {
+        background: #ff5f57;
+      }
+
+      .mac-traffic .minimize {
+        background: #febc2e;
+      }
+
+      .mac-traffic .zoom {
+        background: #28c840;
+      }
+
+      .mac-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: #b5b5b5;
+        font-size: var(--text-subheadline);
+        font-weight: 700;
+        letter-spacing: -0.2px;
+        line-height: 1;
+      }
+
+      .mac-title .sep {
+        display: inline-block;
+        width: 0;
+        height: 0;
+        border-style: solid;
+        border-width: 3px 0 3px 4.5px;
+        border-color: transparent transparent transparent currentColor;
+      }
+
+      .mac-title .name {
+        font-weight: 700;
+        text-transform: lowercase;
+      }
+
+      .mac-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        background: #141414;
+        display: flex;
+        flex-direction: column;
+        color: #c8c8c8;
+        font-family:
+          "SF Mono",
+          ui-monospace,
+          Menlo,
+          Monaco,
+          Consolas,
+          "Liberation Mono",
+          "Courier New",
+          monospace;
+        font-size: var(--text-body);
+        line-height: 1.35;
+      }
+
+      .mac-status {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 14px 0;
+        color: #a8a8a8;
+        white-space: nowrap;
+      }
+
+      .mac-status-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #9a9a9a;
+      }
+
+      .mac-session {
+        flex: 0 0 auto;
+        padding: 6px 14px 0;
+        color: #7a7a7a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .mac-main {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: 10px;
+      }
+
+      .mac-line {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        color: #d6d6d6;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .mac-line-prompt {
+        color: #8cb4ff;
+        flex: 0 0 auto;
+      }
+
+      .mac-line.is-sent .mac-line-prompt {
+        color: #ff7b72;
+      }
+
+      .mac-line-text {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+
+      .mac-waiting {
+        flex: 0 0 auto;
+        display: none;
+        align-items: center;
+        gap: 10px;
+        padding: 2px 14px 0;
+        color: #c1c1c1;
+        font-size: var(--text-body);
+        line-height: 1.35;
+        letter-spacing: 0;
+        white-space: nowrap;
+      }
+
+      .mac-waiting.is-visible {
+        display: flex;
+      }
+
+      .mac-waiting-spinner {
+        flex: 0 0 auto;
+        width: 1ch;
+        color: #c1c1c1;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .mac-waiting-label {
+        color: #c1c1c1;
+      }
+
+      .mac-waiting-time {
+        color: #616161;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .mac-result {
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        padding: 4px 0 8px;
+        color: #c1c1c1;
+        font-size: var(--text-body);
+        line-height: 1.35;
+      }
+
+      .mac-result-edit {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        color: #6d6d6d;
+      }
+
+      .mac-result-edit-mark {
+        flex: 0 0 auto;
+        color: #6d6d6d;
+        font-size: var(--text-caption);
+        line-height: 1;
+        transform: translateY(-1px);
+      }
+
+      .mac-result-edit-text {
+        min-width: 0;
+      }
+
+      .mac-result-body {
+        color: #c1c1c1;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .mac-result-code {
+        color: #38899f;
+      }
+
+      .mac-result-worked {
+        color: #616161;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .mac-composer {
+        flex: 0 0 auto;
+        padding: 6px 14px 6px;
+      }
+
+      .mac-window.is-waiting .mac-composer {
+        padding-top: 28px;
+      }
+
+      .mac-window.is-waiting .mac-input-badge {
+        display: none;
+      }
+
+      .mac-input {
+        position: relative;
+        min-height: 32px;
+        border: 1px solid #46464d;
+        border-radius: 6px;
+        padding: 6px 12px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: #c1c1c1;
+        background: #141414;
+      }
+
+      .mac-input.is-receiving {
+        border-color: #5a5a62;
+      }
+
+      .mac-input-prompt {
+        color: #c1c1c1;
+        flex: 0 0 auto;
+        line-height: 1;
+        font-size: 2.2em;
+        font-weight: 600;
+      }
+
+      .mac-input-text {
+        color: #c1c1c1;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .mac-input-cursor {
+        width: 10px;
+        height: 20px;
+        background: #c1c1c1;
+        flex: 0 0 auto;
+        animation: mac-cursor-blink 1.05s steps(1) infinite;
+      }
+
+      .mac-input.is-sending .mac-input-cursor {
+        display: none;
+      }
+
+      @keyframes mac-cursor-blink {
+        0%,
+        49% {
+          opacity: 1;
+        }
+        50%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      .mac-input-badge {
+        position: absolute;
+        right: 10px;
+        bottom: -1px;
+        transform: translateY(50%);
+        padding: 0 6px;
+        background: #141414;
+        color: #9a9a9a;
+        font-size: var(--text-subheadline);
+        line-height: 1;
+        white-space: nowrap;
+      }
+
+      .mac-footer {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 14px 12px;
+        color: #8a8a8a;
+        font-size: var(--text-subheadline);
+      }
+
+      .mac-footer-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .mac-footer-sep {
+        opacity: 0.55;
+      }
+
+      .mac-footer-key {
+        color: #fff;
+        font-weight: 700;
+      }
+
+      .mac-enter-key {
+        position: absolute;
+        left: 87.5%;
+        top: 50%;
+        z-index: 8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        min-width: 148px;
+        padding: 16px 22px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: linear-gradient(180deg, #3a3a3e 0%, #2a2a2e 100%);
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.12) inset,
+          0 12px 28px rgba(0, 0, 0, 0.4);
+        color: #f5f5f7;
+        font: inherit;
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: -0.3px;
+        line-height: 1;
+        pointer-events: none;
+        transform: translate(-50%, -50%);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.22s ease, visibility 0.22s ease;
+      }
+
+      .mac-enter-key.is-visible {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      .mac-enter-symbol {
+        font-size: 26px;
+        opacity: 0.9;
+      }
+
+      .phone {
+        /* Layout at full phone size, then scale to match the frame */
+        --text-body: 25px;
+        --text-subheadline: 22px;
+        --text-caption: 17px;
+        --text-caption2: 16px;
+        --text-status: 23px;
+        --notch-r: 62px;
+        width: calc(100% / var(--iphone-scale));
+        height: calc(100% / var(--iphone-scale));
+        transform: scale(var(--iphone-scale));
+        transform-origin: top left;
+        background: var(--bg);
+        border-radius: 0;
+        box-shadow: none;
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Dynamic Island from island.svg (112×30), placed in screen hole */
+      .dynamic-island {
+        position: absolute;
+        left: 50%;
+        top: 1.334%;
+        width: 31.748%;
+        height: auto;
+        aspect-ratio: 112 / 30;
+        transform: translateX(-50%);
+        z-index: 30;
+        pointer-events: none;
+        user-select: none;
+        display: block;
+      }
+
+      .status-bar {
+        height: 54px;
+        padding: 14px 28px 0;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        flex: 0 0 auto;
+        user-select: none;
+      }
+
+      .status-time {
+        font-size: var(--text-status);
+        font-weight: 600;
+        letter-spacing: -0.3px;
+        line-height: 1;
+        padding-top: 2px;
+      }
+
+      .status-icons {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding-top: 1px;
+      }
+
+      .status-icons .status-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 19px;
+        flex: 0 0 auto;
+      }
+
+      .status-icons svg {
+        display: block;
+      }
+
+      .status-icons .status-icon-wifi svg {
+        transform: translateY(-1.5px);
+      }
+
+      .app {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 14px var(--pad-x) 16px;
+        gap: 12px;
+      }
+
+      .status-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex: 0 0 auto;
+        min-height: 22px;
+      }
+
+      .connected {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--secondary);
+        font-size: var(--text-caption);
+        line-height: 1.25;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--green);
+        flex: 0 0 auto;
+      }
+
+      .disconnect {
+        appearance: none;
+        border: 0;
+        background: none;
+        padding: 0;
+        margin: 0;
+        color: var(--blue);
+        font: inherit;
+        font-size: var(--text-caption);
+        line-height: 1.25;
+        cursor: pointer;
+      }
+
+      .disconnect:active:not(:disabled) {
+        opacity: 0.55;
+      }
+
+      /* Demo-only chrome: not interactive (except toggles / Send / language). */
+      .phone button:disabled,
+      .phone button[aria-disabled="true"] {
+        cursor: not-allowed;
+        opacity: 0.38;
+      }
+
+      .field-wrap {
+        position: relative;
+        flex: 1 1 auto;
+        min-height: 160px;
+        height: auto;
+        padding: 8px;
+      }
+
+      .field-outline {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        overflow: visible;
+      }
+
+      .field-outline path {
+        fill: none;
+        stroke: var(--border);
+        stroke-width: 1;
+        vector-effect: non-scaling-stroke;
+      }
+
+      .field {
+        position: relative;
+        z-index: 1;
+        height: 100%;
+        border: 0;
+        outline: none;
+        resize: none;
+        width: 100%;
+        padding: 10px 12px 60px;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: var(--text-body);
+        line-height: 1.1;
+        letter-spacing: -0.41px;
+      }
+
+      .field::placeholder {
+        color: #c7c7cc;
+      }
+
+      .dictation-chrome {
+        position: absolute;
+        left: 50%;
+        /* Flush with the stroked field bottom (outline is inset:0). SF Symbol canvas
+           still has ~2px empty below the glyph, so nudge 2px past the border. */
+        bottom: -2px;
+        transform: translateX(-50%);
+        z-index: 2;
+        display: flex;
+        align-items: flex-end;
+        height: 52px;
+        gap: 0;
+        user-select: none;
+      }
+
+      .mic-btn {
+        appearance: none;
+        border: 0;
+        background: none;
+        padding: 0;
+        width: 52px;
+        height: 52px;
+        display: grid;
+        place-items: end center;
+        cursor: pointer;
+        color: var(--secondary-strong);
+        flex: 0 0 auto;
+      }
+
+      .mic-btn .sf-symbol {
+        grid-area: 1 / 1;
+        display: block;
+        background-color: currentColor;
+        -webkit-mask-position: center bottom;
+        mask-position: center bottom;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+      }
+
+      /* Real SF Symbols exported from macOS (same as Image(systemName:) in lob). */
+      .mic-btn .sf-symbol.mic {
+        width: 36px;
+        height: 45px;
+        -webkit-mask-image: url("data:image/png;base64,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");
+        mask-image: url("data:image/png;base64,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");
+        opacity: 1;
+        transition: opacity 0.18s ease;
+      }
+
+      .mic-btn.is-listening .sf-symbol.mic {
+        opacity: 0;
+      }
+
+      .mic-btn .sf-symbol.waveform {
+        width: 40px;
+        height: 42px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.18s ease;
+        -webkit-mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFQAAABXCAYAAACa/2JvAAAAAXNSR0IArs4c6QAAAGxlWElmTU0AKgAAAAgABAEaAAUAAAABAAAAPgEbAAUAAAABAAAARgEoAAMAAAABAAIAAIdpAAQAAAABAAAATgAAAAAAAADYAAAAAQAAANgAAAABAAKgAgAEAAAAAQAAAFSgAwAEAAAAAQAAAFcAAAAAJMW3/gAAAAlwSFlzAAAhOAAAITgBRZYxYAAABAFJREFUeAHtnEuoTVEYx69HETGgrlfCgFwDhYlSumUgIilFd6BrqIwkTChGjGRCCt1iIKUMuBlIumWIMhDlcRMRLiUl5PH/6mx3tc63duuctda2Ht9X/85a/72ev7sfa++7z+npkRACQkAICAEhIASEgBCwIDDJokxTRfrR0ZZWZ2+a6jTXfk5hYn8UHcl1ok3Ma6UCsoL6C96SJjr33cdE3w120V4fU4fGxflM0bisGICazuMxjK3jv1aSg+54lg1WEKCeYQtQAdoVgaWodRo6D63vqoWEKg1grNVySf2sFvmuU1mGBr4qffxGeodro6b6JRzyBzD56QqACUgfU/JekyUAXcAQW8h4XqwSgNIe2ViUALQxmNRRSKC9aH8ztJw6KiVCAaUr9DPoJvQYOgEVESGATgW5IWhGiyCdww5B/a181h8hgNK6bzZDbR3jZWeFADrZQMnkG4pb2aYnVVaVQxQKATTEOPU2d8F4C/2AhqF5UBSRItBVIHcZmgvR+DdBl6AoIkWg20FOP9Q3wJsVA9EUgU4zgDP5huJh7BSBhiHhqVUB6glk1YwArUh4+hSg7SBpvUzPS19Dz6G9kHWEWGxbdx5pQbpNPqqM7QzSY9BVxTMmZQ9tR7O73erhPKaY/eO7Kah9EnoJ3Ye2QrlG9VBHnR/nqdv/pW33UIJ5EFoMrYauQ2shCY2ALdA9TL1BzZMsCNgCncnQ4jymWFmWLdCyqDjMVoA6wOOqClCOioMnQB3gcVUFKEfFwROgDvC4qgKUo+LgCVAHeFxVAcpRcfBsgdKLsHrQi6sSGgFboPR+kh6cp5cpLm8LdB/I0GvVVdAjPHpnXUIjYPvE/i7q9UEboU/QDegnlGNwpzfOY+duC5Qq0/9YLrCt5GU+xXTma1N6ouWNWdtD3thAhhvoSw6flXm9Qvq4kq9NdrKH1jaU0cYHmMsKaBtEL6Ndg75AViFAeUzvYJ/jN9W7csjX8+l4qwDtGFl9hRSBmpYwJr+egOetKQIdZRjQTccHxm/cShHoRVB6pJCiPfMwRFfk/x4pXuW/gRq9ZDEI0QL8FnQPiiJSBErgCOrZKAhqgwhxyNO9PhdjnJmbFwLoKCANa6DognFF87LMhgBKoHZC9GthDyG6daNv0X2Eso9Q51BaxuzPnh4zwVB7KNNVGZYA9fx3LgEot+DnPC9oSwB6hyF1m/GysQYwE7p91OXrd5vowjuktD+C9Bwo2wgNtALXi8SiKhPqM9SyKdR4Xdp971LZtm4J51BbFl7KCVAvGMcbEaDjLLykYgBKt6lcmHyurHgKAfq+E/3bVl02vUCefv9JoksCa1CPXkD7Do1A9B6VhBAQAkJACAgBISAEIiLwF6Nqe/tlL2W9AAAAAElFTkSuQmCC");
+        mask-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFQAAABXCAYAAACa/2JvAAAAAXNSR0IArs4c6QAAAGxlWElmTU0AKgAAAAgABAEaAAUAAAABAAAAPgEbAAUAAAABAAAARgEoAAMAAAABAAIAAIdpAAQAAAABAAAATgAAAAAAAADYAAAAAQAAANgAAAABAAKgAgAEAAAAAQAAAFSgAwAEAAAAAQAAAFcAAAAAJMW3/gAAAAlwSFlzAAAhOAAAITgBRZYxYAAABAFJREFUeAHtnEuoTVEYx69HETGgrlfCgFwDhYlSumUgIilFd6BrqIwkTChGjGRCCt1iIKUMuBlIumWIMhDlcRMRLiUl5PH/6mx3tc63duuctda2Ht9X/85a/72ev7sfa++7z+npkRACQkAICAEhIASEgBCwIDDJokxTRfrR0ZZWZ2+a6jTXfk5hYn8UHcl1ok3Ma6UCsoL6C96SJjr33cdE3w120V4fU4fGxflM0bisGICazuMxjK3jv1aSg+54lg1WEKCeYQtQAdoVgaWodRo6D63vqoWEKg1grNVySf2sFvmuU1mGBr4qffxGeodro6b6JRzyBzD56QqACUgfU/JekyUAXcAQW8h4XqwSgNIe2ViUALQxmNRRSKC9aH8ztJw6KiVCAaUr9DPoJvQYOgEVESGATgW5IWhGiyCdww5B/a181h8hgNK6bzZDbR3jZWeFADrZQMnkG4pb2aYnVVaVQxQKATTEOPU2d8F4C/2AhqF5UBSRItBVIHcZmgvR+DdBl6AoIkWg20FOP9Q3wJsVA9EUgU4zgDP5huJh7BSBhiHhqVUB6glk1YwArUh4+hSg7SBpvUzPS19Dz6G9kHWEWGxbdx5pQbpNPqqM7QzSY9BVxTMmZQ9tR7O73erhPKaY/eO7Kah9EnoJ3Ye2QrlG9VBHnR/nqdv/pW33UIJ5EFoMrYauQ2shCY2ALdA9TL1BzZMsCNgCncnQ4jymWFmWLdCyqDjMVoA6wOOqClCOioMnQB3gcVUFKEfFwROgDvC4qgKUo+LgCVAHeFxVAcpRcfBsgdKLsHrQi6sSGgFboPR+kh6cp5cpLm8LdB/I0GvVVdAjPHpnXUIjYPvE/i7q9UEboU/QDegnlGNwpzfOY+duC5Qq0/9YLrCt5GU+xXTma1N6ouWNWdtD3thAhhvoSw6flXm9Qvq4kq9NdrKH1jaU0cYHmMsKaBtEL6Ndg75AViFAeUzvYJ/jN9W7csjX8+l4qwDtGFl9hRSBmpYwJr+egOetKQIdZRjQTccHxm/cShHoRVB6pJCiPfMwRFfk/x4pXuW/gRq9ZDEI0QL8FnQPiiJSBErgCOrZKAhqgwhxyNO9PhdjnJmbFwLoKCANa6DognFF87LMhgBKoHZC9GthDyG6daNv0X2Eso9Q51BaxuzPnh4zwVB7KNNVGZYA9fx3LgEot+DnPC9oSwB6hyF1m/GysQYwE7p91OXrd5vowjuktD+C9Bwo2wgNtALXi8SiKhPqM9SyKdR4Xdp971LZtm4J51BbFl7KCVAvGMcbEaDjLLykYgBKt6lcmHyurHgKAfq+E/3bVl02vUCefv9JoksCa1CPXkD7Do1A9B6VhBAQAkJACAgBISAEIiLwF6Nqe/tlL2W9AAAAAElFTkSuQmCC");
+      }
+
+      .mic-btn.is-listening .sf-symbol.waveform {
+        opacity: 1;
+        /* Approximate lob's variableColor.iterative.reversing on the real glyph. */
+        animation: sf-waveform-pulse 1.05s ease-in-out infinite;
+      }
+
+      @keyframes sf-waveform-pulse {
+        0%,
+        100% {
+          opacity: 0.45;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+
+      .mic-btn.is-listening {
+        color: var(--blue);
+      }
+
+      .lang {
+        appearance: none;
+        border: 0;
+        background: none;
+        padding: 0;
+        margin: 0;
+        color: var(--secondary-strong);
+        font: inherit;
+        font-size: var(--text-caption2);
+        font-weight: 400;
+        letter-spacing: 0.06px;
+        display: inline-flex;
+        /* Chevron vertically centered on the letter cap-height. */
+        align-items: center;
+        gap: 1px;
+        cursor: pointer;
+        height: auto;
+        line-height: 1;
+        flex: 0 0 auto;
+        /* Nudge whole EN+chevron up so letter bottoms sit on the field stroke. */
+        transform: translateY(-2px);
+      }
+
+      .lang.is-trailing {
+        margin-left: -3px;
+      }
+
+      .lang.is-leading {
+        margin-right: -3px;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .lang #langLabel,
+      .lang .lang-mirror {
+        display: block;
+        line-height: 1;
+      }
+
+      .lang svg {
+        display: block;
+        width: 8px;
+        height: 5px;
+        opacity: 0.9;
+      }
+
+      /* iOS Menu-style language picker (lob dictationLanguageMenu). */
+      .lang-menu-wrap {
+        position: relative;
+        flex: 0 0 auto;
+      }
+
+      .lang-menu {
+        position: absolute;
+        left: 50%;
+        bottom: calc(100% + 10px);
+        transform: translateX(-50%) translateY(4px) scale(0.96);
+        min-width: 300px;
+        width: max-content;
+        padding: 16px 10px;
+        border-radius: 22px;
+        background: #fff;
+        border: 0.5px solid rgba(0, 0, 0, 0.08);
+        box-shadow:
+          0 8px 28px rgba(0, 0, 0, 0.12),
+          0 2px 8px rgba(0, 0, 0, 0.06);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition:
+          opacity 0.16s ease,
+          transform 0.16s ease,
+          visibility 0.16s;
+        z-index: 20;
+      }
+
+      .lang-menu.is-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateX(-50%) translateY(0) scale(1);
+      }
+
+      .lang-menu-item {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 12px;
+        padding: 14px 18px;
+        border-radius: 12px;
+        font: inherit;
+        font-size: var(--text-body);
+        font-weight: 400;
+        letter-spacing: -0.41px;
+        color: #000;
+        cursor: pointer;
+        text-align: left;
+      }
+
+      .lang-menu-item:hover,
+      .lang-menu-item:focus-visible {
+        background: rgba(0, 0, 0, 0.05);
+        outline: none;
+      }
+
+      .lang-menu-item:active {
+        background: rgba(0, 0, 0, 0.08);
+      }
+
+      .lang-menu-check {
+        width: 20px;
+        height: 20px;
+        color: #000;
+        opacity: 0;
+        flex: 0 0 20px;
+      }
+
+      .lang-menu-item.is-selected .lang-menu-check {
+        opacity: 1;
+      }
+
+      .lang-menu-item-label {
+        flex: 0 0 auto;
+        white-space: nowrap;
+      }
+
+      .lang-menu-backdrop {
+        position: absolute;
+        inset: 0;
+        z-index: 18;
+        display: none;
+        background: transparent;
+      }
+
+      .lang-menu-backdrop.is-open {
+        display: block;
+      }
+
+      /* Lift notch chrome above the dismiss backdrop while the menu is open. */
+      .phone.lang-menu-open .dictation-chrome {
+        z-index: 20;
+      }
+
+      .phone.lang-menu-open .lang-menu {
+        z-index: 21;
+      }
+
+      .settings {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 0 12px;
+      }
+
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 26px;
+      }
+
+      .row-label {
+        color: var(--secondary);
+        font-size: var(--text-subheadline);
+        line-height: 1.2;
+        letter-spacing: -0.24px;
+      }
+
+      .row-label-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .pro {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: var(--pro);
+        color: #fff;
+        font-size: var(--text-caption2);
+        font-weight: 700;
+        letter-spacing: 0.06px;
+        line-height: 1.2;
+        cursor: pointer;
+        border: 0;
+      }
+
+      .pro:active {
+        opacity: 0.75;
+      }
+
+      .toggle {
+        position: relative;
+        width: 64px;
+        height: 26px;
+        border-radius: 999px;
+        background: var(--toggle-track-off);
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        flex: 0 0 auto;
+        transition: background 0.22s ease;
+      }
+
+      .toggle[aria-checked="true"] {
+        background: var(--green);
+      }
+
+      .toggle::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        /* Capsule thumb scales with the track so both ends shrink together. */
+        width: 39px;
+        height: 22px;
+        border-radius: 999px;
+        background: #fff;
+        box-shadow:
+          0 3px 8px rgba(0, 0, 0, 0.15),
+          0 1px 1px rgba(0, 0, 0, 0.06);
+        transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.2, 1);
+      }
+
+      .toggle[aria-checked="true"]::after {
+        /* 64 - 2 - 39 - 2 = 21 */
+        transform: translateX(21px);
+      }
+
+      @keyframes toggle-pulse {
+        0% {
+          box-shadow: 0 0 0 0 rgba(52, 199, 89, 0.5);
+          transform: scale(1);
+        }
+        45% {
+          box-shadow: 0 0 0 10px rgba(52, 199, 89, 0);
+          transform: scale(1.08);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(52, 199, 89, 0);
+          transform: scale(1);
+        }
+      }
+
+      .toggle.is-pulsing {
+        animation: toggle-pulse 0.72s ease-out;
+      }
+
+      .demo-run {
+        position: fixed;
+        left: 16px;
+        bottom: 16px;
+        z-index: 50;
+        appearance: none;
+        border: 0;
+        border-radius: 10px;
+        padding: 10px 14px;
+        background: #171719;
+        color: #fff;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: -0.2px;
+        cursor: pointer;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+      }
+
+      .demo-run:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .demo-run:active:not(:disabled) {
+        opacity: 0.85;
+      }
+
+      .demo-caption {
+        /* Chin area, clear of the phone screen — sit to the right of the hand. */
+        position: absolute;
+        left: calc(69% - 5px);
+        top: calc(var(--imac-chin-top) + var(--imac-chin-height) * 0.5);
+        z-index: 6;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        max-width: min(32%, 320px);
+        margin: 0;
+        padding: 0;
+        background: none;
+        color: #ff3b30;
+        font: inherit;
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: -0.2px;
+        line-height: 1.15;
+        text-align: left;
+        transform: translateY(calc(-50% + 6px));
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.22s ease, transform 0.22s ease;
+      }
+
+      .demo-caption::before {
+        content: "";
+        flex: 0 0 auto;
+        width: 10px;
+        height: 10px;
+        margin-top: 0.42em;
+        border-radius: 50%;
+        background: #ff3b30;
+      }
+
+      .demo-caption.is-visible {
+        opacity: 1;
+        transform: translateY(-50%);
+      }
+
+      .return-block {
+        position: relative;
+      }
+
+      .toggle-wrap {
+        position: relative;
+        flex: 0 0 auto;
+      }
+
+      .toggle-caption {
+        /* Floated beside the toggle, above the hand layer (.iphone child). */
+        position: absolute;
+        z-index: 6;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        color: #ff3b30;
+        font: inherit;
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: -0.2px;
+        line-height: 1.15;
+        text-align: left;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(-50%);
+        transition: opacity 0.22s ease;
+      }
+
+      .toggle-caption::before {
+        content: "";
+        flex: 0 0 auto;
+        width: 10px;
+        height: 10px;
+        margin-top: 0.42em;
+        border-radius: 50%;
+        background: #ff3b30;
+      }
+
+      .toggle-caption.is-visible {
+        opacity: 1;
+      }
+
+      .shortcuts-block {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .shortcut-summary {
+        color: var(--hint);
+        font-size: var(--text-caption2);
+        line-height: 1.35;
+        letter-spacing: 0.06px;
+      }
+
+      .edit-link {
+        appearance: none;
+        border: 0;
+        background: none;
+        padding: 0;
+        margin: 0;
+        color: var(--blue);
+        font: inherit;
+        font-size: var(--text-subheadline);
+        letter-spacing: -0.24px;
+        line-height: 1.2;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        cursor: pointer;
+        width: fit-content;
+      }
+
+      .edit-link:active {
+        opacity: 0.55;
+      }
+
+      .edit-link svg {
+        display: block;
+        margin-top: 1px;
+      }
+
+      .send {
+        appearance: none;
+        border: 0;
+        width: 100%;
+        margin-top: 0;
+        margin-bottom: 0;
+        padding: 16px;
+        border-radius: 10px;
+        background: var(--blue);
+        color: #fff;
+        font: inherit;
+        font-size: var(--text-body);
+        font-weight: 400;
+        letter-spacing: -0.41px;
+        line-height: 1.29;
+        cursor: pointer;
+        transition: opacity 0.12s ease, background 0.12s ease;
+      }
+
+      .send:active {
+        opacity: 0.85;
+        background: var(--blue-press);
+      }
+
+      .home-indicator {
+        height: 21px;
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        padding-bottom: 8px;
+      }
+
+      .home-indicator span {
+        width: 134px;
+        height: 5px;
+        border-radius: 999px;
+        background: #000;
+      }
+
+      .toast {
+        position: absolute;
+        left: 50%;
+        bottom: 118px;
+        transform: translateX(-50%) translateY(8px);
+        background: rgba(0, 0, 0, 0.72);
+        color: #fff;
+        font-size: var(--text-subheadline);
+        font-weight: 500;
+        letter-spacing: -0.24px;
+        padding: 5px 12px;
+        border-radius: 4px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.18s ease, transform 0.18s ease;
+        white-space: nowrap;
+        z-index: 5;
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      @media (max-width: 860px) {
+        .stage {
+          width: min(100%, 760px);
+        }
+
+        .imac {
+          width: 100%;
+          min-width: 0;
+          max-width: 760px;
+        }
+      }
+
+      @media (max-width: 430px) {
+        body {
+          padding: 0;
+          background: var(--bg);
+        }
+
+        .demo-run {
+          left: 12px;
+          bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        }
+
+        .stage {
+          width: 100%;
+        }
+
+        .imac {
+          width: 100%;
+          min-width: 0;
+          max-width: none;
+          height: 100dvh;
+          aspect-ratio: auto;
+        }
+
+        .imac-frame,
+        .imac-screen {
+          display: none;
+        }
+
+        .demo-caption {
+          position: fixed;
+          left: auto;
+          top: auto;
+          right: 12px;
+          bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+          z-index: 60;
+          max-width: min(72vw, 360px);
+          font-size: 26px;
+          transform: translateY(8px);
+          color: #ff3b30;
+        }
+
+        .demo-caption.is-visible {
+          transform: translateY(0);
+        }
+
+        .iphone {
+          --iphone-scale: 1;
+          position: relative;
+          left: auto !important;
+          top: auto !important;
+          width: 100% !important;
+          max-width: none;
+          aspect-ratio: auto;
+          height: 100%;
+          z-index: 1;
+        }
+
+        .iphone-frame,
+        .iphone-fingers {
+          display: none;
+        }
+
+        .iphone-screen {
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          border-radius: 0;
+        }
+
+        .phone {
+          width: 100%;
+          height: 100%;
+          transform: none;
+          border-radius: 0;
+          box-shadow: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <button type="button" class="demo-run" id="runDemo" aria-label="Play Press Return demo">
+      Play demo
+    </button>
+    <div class="stage">
+    <div class="imac" aria-label="iMac">
+      <img class="imac-frame" src="imac.svg" alt="" width="640" height="548" decoding="async" />
+      <div class="imac-screen">
+        <div class="mac-window" aria-label="grok cat window">
+          <div class="mac-titlebar">
+            <div class="mac-traffic" aria-hidden="true">
+              <span class="close"></span>
+              <span class="minimize"></span>
+              <span class="zoom"></span>
+            </div>
+            <div class="mac-title" aria-label="grok cat">
+              <span class="name">grok</span>
+              <span class="sep" aria-hidden="true"></span>
+              <span class="name">cat</span>
+            </div>
+          </div>
+          <div class="mac-body">
+            <div class="mac-status">
+              <span>main ~/lob-site</span>
+              <span class="mac-status-right">
+                <span id="macTokenUsage">0 / 256k</span>
+                <span>|</span>
+                <span>[Dashboard]</span>
+              </span>
+            </div>
+            <div class="mac-main" id="macMain"></div>
+            <div class="mac-waiting" id="macWaiting" aria-live="polite">
+              <span class="mac-waiting-spinner" id="macWaitingSpinner" aria-hidden="true">⠋</span>
+              <span class="mac-waiting-label" id="macWaitingLabel">Waiting for response...</span>
+              <span class="mac-waiting-time" id="macWaitingTime">0.0s</span>
+            </div>
+            <div class="mac-composer">
+              <div class="mac-input" id="macInput" aria-label="Command input">
+                <span class="mac-input-prompt">›</span>
+                <span class="mac-input-text" id="macInputText"></span>
+                <span class="mac-input-cursor" aria-hidden="true"></span>
+                <span class="mac-input-badge">Auto · always-approve</span>
+              </div>
+            </div>
+            <div class="mac-footer">
+              <div class="mac-footer-left">
+                <span><span class="mac-footer-key">Shift+Tab</span>:mode</span>
+                <span class="mac-footer-sep">|</span>
+                <span><span class="mac-footer-key">Ctrl+x</span>:shortcuts</span>
+              </div>
+              <span>[unified]</span>
+            </div>
+          </div>
+          <div class="mac-enter-key" id="macEnterKey" aria-hidden="true">
+            <span>return</span>
+            <span class="mac-enter-symbol">⏎</span>
+          </div>
+        </div>
+      </div>
+      <p class="demo-caption" id="demoCaption" role="status" aria-live="polite" hidden></p>
+    <div class="iphone" aria-label="iPhone">
+      <img class="iphone-frame" src="iphone.svg" alt="" width="1114" height="1080" decoding="async" />
+      <img class="iphone-fingers" src="fingers.svg" alt="" width="643" height="931" decoding="async" />
+      <p class="toggle-caption" id="toggleCaption" role="status" aria-live="polite" hidden></p>
+      <div class="iphone-screen">
+    <div class="phone" id="phone" aria-label="Lob iPhone screen">
+      <img class="dynamic-island" src="island.svg" alt="" width="112" height="30" decoding="async" aria-hidden="true" />
+      <div class="status-bar" aria-hidden="true">
+        <div class="status-time">09:15</div>
+        <div class="status-icons">
+          <span class="status-icon">
+            <svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+              <rect x="0" y="7.5" width="3.2" height="4.5" rx="0.9" fill="#000" />
+              <rect x="4.8" y="5" width="3.2" height="7" rx="0.9" fill="#000" />
+              <rect x="9.6" y="2.5" width="3.2" height="9.5" rx="0.9" fill="#c7c7cc" />
+              <rect x="14.4" y="0" width="3.2" height="12" rx="0.9" fill="#c7c7cc" />
+            </svg>
+          </span>
+          <span class="status-icon status-icon-wifi">
+            <svg width="27" height="19" viewBox="0 0 17 12" fill="none" aria-label="Wi-Fi">
+              <path
+                d="M8.5 3.1c2.1 0 4 .8 5.5 2.1l-1.3 1.3A6.1 6.1 0 0 0 8.5 5a6.1 6.1 0 0 0-4.2 1.5L3 5.2A7.9 7.9 0 0 1 8.5 3.1Z"
+                fill="#000"
+              />
+              <path
+                d="M8.5 6.4c1.3 0 2.5.5 3.4 1.3L10.6 9A3.4 3.4 0 0 0 8.5 8.2c-.8 0-1.5.3-2.1.8L5.1 7.7A4.9 4.9 0 0 1 8.5 6.4Z"
+                fill="#000"
+              />
+              <circle cx="8.5" cy="10.6" r="1.15" fill="#000" />
+            </svg>
+          </span>
+          <span class="status-icon">
+            <svg width="27" height="13" viewBox="0 0 27 13" fill="none">
+              <rect x="0.6" y="0.6" width="22" height="11.8" rx="3.2" stroke="#000" stroke-opacity="0.35" stroke-width="1.2" />
+              <rect x="2.2" y="2.2" width="18.8" height="8.6" rx="2" fill="#000" />
+              <path d="M24.2 4.2c.9.4 1.4 1 1.4 2.3s-.5 1.9-1.4 2.3V4.2Z" fill="#000" fill-opacity="0.4" />
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      <div class="app">
+        <div class="status-banner">
+          <div class="connected">
+            <span class="dot" aria-hidden="true"></span>
+            <span>Connected</span>
+          </div>
+          <button class="disconnect" type="button" id="disconnect" disabled aria-disabled="true">Disconnect</button>
+        </div>
+
+        <div class="field-wrap">
+          <svg class="field-outline" id="fieldOutline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path id="fieldPath" vector-effect="non-scaling-stroke"></path>
+          </svg>
+          <textarea class="field" id="field" spellcheck="false" placeholder=""></textarea>
+          <div class="dictation-chrome">
+            <!-- Hidden leading twin keeps the mic on the semicircle center (lob fieldDictationChrome). -->
+            <span class="lang is-leading" aria-hidden="true">
+              <span class="lang-mirror">EN</span>
+              <svg width="8" height="5" viewBox="0 0 9 6" fill="none">
+                <path d="M1 1.2 4.5 4.8 8 1.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <button class="mic-btn" type="button" id="mic" aria-label="Start In-app Dictation" aria-pressed="false">
+              <span id="micIcon" class="sf-symbol mic" aria-hidden="true"></span>
+              <span id="waveIcon" class="sf-symbol waveform" aria-hidden="true"></span>
+            </button>
+            <div class="lang-menu-wrap">
+              <button
+                class="lang is-trailing"
+                type="button"
+                id="lang"
+                aria-label="In-app Dictation language"
+                aria-haspopup="menu"
+                aria-expanded="false"
+                aria-controls="langMenu"
+              >
+                <span id="langLabel">EN</span>
+                <svg width="8" height="5" viewBox="0 0 9 6" fill="none" aria-hidden="true">
+                  <path d="M1 1.2 4.5 4.8 8 1.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <div class="lang-menu" id="langMenu" role="menu" hidden>
+                <!-- filled by script -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings">
+          <div class="return-block">
+            <div class="row">
+              <span class="row-label">Press Return on Mac</span>
+              <div class="toggle-wrap">
+                <button
+                  class="toggle"
+                  type="button"
+                  id="toggleReturn"
+                  role="switch"
+                  aria-checked="false"
+                  aria-label="Press Return on Mac"
+                ></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="shortcuts-block">
+            <div class="row">
+              <div class="row-label-group">
+                <span class="row-label">Text Shortcuts</span>
+                <button class="pro" type="button" id="pro" disabled aria-disabled="true">Pro</button>
+              </div>
+              <button
+                class="toggle"
+                type="button"
+                id="toggleShortcuts"
+                role="switch"
+                aria-checked="false"
+                aria-label="Text Shortcuts"
+              ></button>
+            </div>
+            <div class="shortcut-summary" id="shortcutSummary">slash · / send · / clear</div>
+            <button class="edit-link" type="button" id="edit" disabled aria-disabled="true">
+              Edit Shortcuts
+              <svg width="7" height="11" viewBox="0 0 7 11" fill="none" aria-hidden="true">
+                <path d="M1 1.2 5.4 5.5 1 9.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button class="send" type="button" id="send">Send</button>
+      </div>
+
+      <div class="home-indicator" aria-hidden="true"><span></span></div>
+      <div class="lang-menu-backdrop" id="langBackdrop" hidden></div>
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+      </div>
+    </div>
+    </div>
+    </div>
+
+    <script>
+      const fieldWrap = document.querySelector(".field-wrap");
+      const fieldPath = document.getElementById("fieldPath");
+      const fieldOutline = document.getElementById("fieldOutline");
+      const toast = document.getElementById("toast");
+      let toastTimer = 0;
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 1400);
+      }
+
+      /**
+       * Port of InAppDictationChrome.compositionFieldPath:
+       * rounded rect with a semicircle bitten up from the bottom center.
+       * UIKit +y-down uses clockwise:true for the inward bite; SVG +y-down needs
+       * sweep-flag 0 (counterclockwise) for the same visual arc.
+       */
+      function updateFieldOutline() {
+        // Use layout size (offset*), not getBoundingClientRect — the latter is
+        // post-transform and makes --notch-r too large under --iphone-scale.
+        const w = fieldWrap.offsetWidth;
+        const h = fieldWrap.offsetHeight;
+        if (w < 2 || h < 2) return;
+
+        fieldOutline.setAttribute("viewBox", `0 0 ${w} ${h}`);
+
+        const corner = 8;
+        const notch =
+          parseFloat(getComputedStyle(fieldWrap).getPropertyValue("--notch-r")) ||
+          parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--notch-r")) ||
+          42;
+        const down = Math.min(4, notch - 1);
+        const midX = w / 2;
+        const halfChord = Math.sqrt(notch * notch - down * down);
+        const rightX = midX + halfChord;
+        const leftX = midX - halfChord;
+
+        const d = [
+          `M ${corner} 0`,
+          `H ${w - corner}`,
+          `A ${corner} ${corner} 0 0 1 ${w} ${corner}`,
+          `V ${h - corner}`,
+          `A ${corner} ${corner} 0 0 1 ${w - corner} ${h}`,
+          `H ${rightX}`,
+          // Bite up into the field (apex near y = h + down - notch).
+          `A ${notch} ${notch} 0 0 0 ${leftX} ${h}`,
+          `H ${corner}`,
+          `A ${corner} ${corner} 0 0 1 0 ${h - corner}`,
+          `V ${corner}`,
+          `A ${corner} ${corner} 0 0 1 ${corner} 0`,
+          "Z",
+        ].join(" ");
+
+        fieldPath.setAttribute("d", d);
+      }
+
+      const toggleReturn = document.getElementById("toggleReturn");
+      const toggleShortcuts = document.getElementById("toggleShortcuts");
+
+      function pulseToggle(button) {
+        button.classList.remove("is-pulsing");
+        // Restart animation if retriggered.
+        void button.offsetWidth;
+        button.classList.add("is-pulsing");
+        window.setTimeout(() => button.classList.remove("is-pulsing"), 750);
+      }
+
+      function setToggleChecked(button, on, { pulse = false, announce = false } = {}) {
+        const next = Boolean(on);
+        const prev = button.getAttribute("aria-checked") === "true";
+        button.setAttribute("aria-checked", String(next));
+        if (pulse && next && !prev && button === toggleReturn) {
+          pulseToggle(button);
+        }
+        if (announce && button === toggleReturn) {
+          return showToggleStateCaption(next);
+        }
+        return Promise.resolve();
+      }
+
+      function bindToggle(button) {
+        button.addEventListener("click", () => {
+          if (demoRunning) return;
+          const on = button.getAttribute("aria-checked") !== "true";
+          setToggleChecked(button, on, {
+            pulse: button === toggleReturn && on,
+            announce: button === toggleReturn,
+          });
+        });
+      }
+
+      bindToggle(toggleReturn);
+      bindToggle(toggleShortcuts);
+
+      const mic = document.getElementById("mic");
+      const field = document.getElementById("field");
+      const dictationSamples = {
+        "en-US": "Rewrite this in a warmer tone. Keep it under 80 words.",
+        "zh-CN": "用更温暖的语气改写这段话，控制在 80 个词以内。",
+      };
+      // Press Return demo script: short OFF contrast, full ON sample.
+      const demoSamples = {
+        "en-US": {
+          off: "Write a warmer hero.",
+          on: "Rewrite this in a warmer tone. Keep it under 80 words.",
+        },
+        "zh-CN": {
+          off: "写一句更温暖的标题。",
+          on: "用更温暖的语气改写这段话，控制在 80 个词以内。",
+        },
+      };
+      const demoBeats = {
+        openHoldMs: 800,
+        afterDictationMs: 600,
+        afterOffSendMs: 400,
+        afterToggleOnMs: 900,
+        beforeOnSendMs: 400,
+        afterResultMs: 1200,
+      };
+      let demoRunning = false;
+      let dictationTimer = 0;
+      let dictationIndex = 0;
+      let dictationText = "";
+      let dictationDoneResolve = null;
+
+      function stopDictationTyping() {
+        window.clearTimeout(dictationTimer);
+        dictationTimer = 0;
+        if (dictationDoneResolve) {
+          const resolve = dictationDoneResolve;
+          dictationDoneResolve = null;
+          resolve();
+        }
+      }
+
+      function setListening(listening) {
+        mic.setAttribute("aria-pressed", String(listening));
+        mic.classList.toggle("is-listening", listening);
+        mic.setAttribute(
+          "aria-label",
+          listening ? "Stop In-app Dictation" : "Start In-app Dictation"
+        );
+      }
+
+      function startDictationTyping(overrideText) {
+        stopDictationTyping();
+        const localeId =
+          typeof selectedLocaleId !== "undefined" ? selectedLocaleId : "en-US";
+        dictationText =
+          overrideText ||
+          dictationSamples[localeId] ||
+          dictationSamples["en-US"];
+        dictationIndex = 0;
+        field.value = "";
+        field.focus();
+        setListening(true);
+
+        // Pause before "." after "tone", and before "Keep it under 80 words."
+        const pauseBeforePeriod = dictationText.indexOf("tone.") + "tone".length;
+        const pauseBeforeKeep = dictationText.indexOf("Keep it under 80 words.");
+        const tickMs = 42;
+        const pauseMs = 700;
+
+        const done = new Promise((resolve) => {
+          dictationDoneResolve = resolve;
+        });
+
+        function tick() {
+          dictationIndex += 1;
+          field.value = dictationText.slice(0, dictationIndex);
+          field.scrollTop = field.scrollHeight;
+          if (dictationIndex >= dictationText.length) {
+            stopDictationTyping();
+            setListening(false);
+            return;
+          }
+          const delay =
+            dictationIndex === pauseBeforePeriod || dictationIndex === pauseBeforeKeep
+              ? pauseMs
+              : tickMs;
+          dictationTimer = window.setTimeout(tick, delay);
+        }
+
+        dictationTimer = window.setTimeout(tick, tickMs);
+        return done;
+      }
+
+      mic.addEventListener("click", () => {
+        if (demoRunning) return;
+        const listening = mic.getAttribute("aria-pressed") !== "true";
+        if (listening) {
+          startDictationTyping();
+        } else {
+          stopDictationTyping();
+          setListening(false);
+        }
+      });
+
+      // Mirrors lob dictationLanguageMenu: Menu of display names + checkmark.
+      const locales = [
+        { id: "en-US", abbr: "EN", name: "English (United States)" },
+        { id: "zh-CN", abbr: "ZH", name: "Chinese (China)" },
+      ];
+      let selectedLocaleId = "en-US";
+      const langBtn = document.getElementById("lang");
+      const langLabel = document.getElementById("langLabel");
+      const langMirror = document.querySelector(".lang-mirror");
+      const langMenu = document.getElementById("langMenu");
+      const langBackdrop = document.getElementById("langBackdrop");
+
+      function selectedLocale() {
+        return locales.find((l) => l.id === selectedLocaleId) || locales[0];
+      }
+
+      function renderLangMenu() {
+        langMenu.innerHTML = locales
+          .map((locale) => {
+            const selected = locale.id === selectedLocaleId;
+            return `<button type="button" class="lang-menu-item${selected ? " is-selected" : ""}" role="menuitemradio" aria-checked="${selected}" data-id="${locale.id}">
+              <svg class="lang-menu-check" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M2.8 8.3 6.4 11.8 13.2 4.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="lang-menu-item-label">${locale.name}</span>
+            </button>`;
+          })
+          .join("");
+      }
+
+      function setLocale(id) {
+        selectedLocaleId = id;
+        const locale = selectedLocale();
+        langLabel.textContent = locale.abbr;
+        langMirror.textContent = locale.abbr;
+        renderLangMenu();
+      }
+
+      const phone = document.getElementById("phone");
+
+      function openLangMenu() {
+        renderLangMenu();
+        langMenu.hidden = false;
+        langBackdrop.hidden = false;
+        langMenu.classList.add("is-open");
+        langBackdrop.classList.add("is-open");
+        phone.classList.add("lang-menu-open");
+        langBtn.setAttribute("aria-expanded", "true");
+      }
+
+      function closeLangMenu() {
+        langMenu.classList.remove("is-open");
+        langBackdrop.classList.remove("is-open");
+        phone.classList.remove("lang-menu-open");
+        langBtn.setAttribute("aria-expanded", "false");
+        window.setTimeout(() => {
+          if (!langMenu.classList.contains("is-open")) {
+            langMenu.hidden = true;
+            langBackdrop.hidden = true;
+          }
+        }, 160);
+      }
+
+      langBtn.addEventListener("click", (event) => {
+        if (demoRunning) return;
+        event.stopPropagation();
+        if (langMenu.classList.contains("is-open")) closeLangMenu();
+        else openLangMenu();
+      });
+
+      langMenu.addEventListener("click", (event) => {
+        const item = event.target.closest(".lang-menu-item");
+        if (!item) return;
+        setLocale(item.dataset.id);
+        closeLangMenu();
+      });
+
+      langBackdrop.addEventListener("click", closeLangMenu);
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeLangMenu();
+      });
+
+      renderLangMenu();
+
+      const macMain = document.getElementById("macMain");
+      const macInput = document.getElementById("macInput");
+      const macInputText = document.getElementById("macInputText");
+      const macWindow = document.querySelector(".mac-window");
+      const macWaiting = document.getElementById("macWaiting");
+      const macWaitingSpinner = document.getElementById("macWaitingSpinner");
+      const macWaitingLabel = document.getElementById("macWaitingLabel");
+      const macWaitingTime = document.getElementById("macWaitingTime");
+      const macTokenUsage = document.getElementById("macTokenUsage");
+      let terminalSendTimer = 0;
+      let terminalBusy = false;
+      let waitingTimer = 0;
+      let waitingSpinnerTimer = 0;
+      let waitingPhaseTimers = [];
+      let waitingStartedAt = 0;
+      let tokenUsage = 0;
+      const tokenBudgetLabel = "256k";
+      const waitingFrames = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+      // Token jumps only when the phase label changes / result lands.
+      const waitingPhases = [
+        { at: 0, label: "Waiting for response...", tokens: null },
+        { at: 3000, label: "Thinking...", tokens: 1.8 },
+        { at: 6000, label: "Responding...", tokens: 4.2 },
+      ];
+      const resultAfterMs = 9000;
+      const resultTokenUsage = 6.2;
+
+      function formatTokenUsageK(k) {
+        const value = Math.max(0, Number(k));
+        if (value === 0) return "0";
+        return `${value.toFixed(1).replace(/\.0$/, "")}k`;
+      }
+
+      function setTokenUsageK(k) {
+        tokenUsage = Math.max(0, Number(k));
+        macTokenUsage.textContent = `${formatTokenUsageK(tokenUsage)} / ${tokenBudgetLabel}`;
+      }
+
+      function pruneTerminalHistory() {
+        // Drop oldest command lines first so new output stays visible without growing the window.
+        let guard = 40;
+        while (guard-- > 0 && macMain.scrollHeight > macMain.clientHeight + 1) {
+          const oldestLine = macMain.querySelector(".mac-line");
+          if (oldestLine) {
+            oldestLine.remove();
+            continue;
+          }
+          const oldestResult = macMain.querySelector(".mac-result");
+          if (oldestResult && macMain.querySelectorAll(".mac-result").length > 1) {
+            oldestResult.remove();
+            continue;
+          }
+          break;
+        }
+      }
+
+      function appendTerminalLine(text, sent) {
+        const line = document.createElement("div");
+        line.className = "mac-line" + (sent ? " is-sent" : "");
+        line.innerHTML =
+          `<span class="mac-line-prompt">${sent ? ">" : "$"}</span>` +
+          `<span class="mac-line-text"></span>`;
+        line.querySelector(".mac-line-text").textContent = text;
+        macMain.appendChild(line);
+        pruneTerminalHistory();
+      }
+
+      function clearTerminalResult() {
+        macMain.querySelectorAll(".mac-result").forEach((node) => node.remove());
+      }
+
+      const resultBodies = {
+        "en-US":
+          `Rewrote the hero in a warmer tone and kept it under 80 words.\n` +
+          `Opening line now leads with <span class="mac-result-code">dictate on your iPhone</span>.`,
+        "zh-CN":
+          `已用更温暖的语气改写了首页 hero，并控制在 80 个词以内。\n` +
+          `开场现在以 <span class="mac-result-code">在 iPhone 上听写</span> 起头。`,
+      };
+
+      let waitingResultResolve = null;
+
+      function showTerminalResult(elapsedMs) {
+        stopWaitingState();
+        clearTerminalResult();
+        setTokenUsageK(resultTokenUsage);
+        const seconds = Math.max(1, Math.round(elapsedMs / 1000));
+        const body =
+          resultBodies[selectedLocaleId] || resultBodies["en-US"];
+        const result = document.createElement("div");
+        result.className = "mac-result";
+        result.innerHTML =
+          `<div class="mac-result-edit">` +
+          `<span class="mac-result-edit-mark" aria-hidden="true">◆</span>` +
+          `<span class="mac-result-edit-text">Edited landing.html,</span>` +
+          `</div>` +
+          `<div class="mac-result-body">${body}</div>` +
+          `<div class="mac-result-worked">Worked for ${seconds}s</div>`;
+        macMain.appendChild(result);
+        pruneTerminalHistory();
+        if (waitingResultResolve) {
+          const resolve = waitingResultResolve;
+          waitingResultResolve = null;
+          resolve();
+        }
+      }
+
+      function stopWaitingState() {
+        window.clearInterval(waitingTimer);
+        window.clearInterval(waitingSpinnerTimer);
+        waitingPhaseTimers.forEach((id) => window.clearTimeout(id));
+        waitingPhaseTimers = [];
+        waitingTimer = 0;
+        waitingSpinnerTimer = 0;
+        macWaiting.classList.remove("is-visible");
+        macWindow.classList.remove("is-waiting");
+      }
+
+      function startWaitingState() {
+        stopWaitingState();
+        clearTerminalResult();
+        waitingStartedAt = performance.now();
+        macWaitingLabel.textContent = waitingPhases[0].label;
+        macWaitingTime.textContent = "0.0s";
+        macWaitingSpinner.textContent = waitingFrames[0];
+        macWaiting.classList.add("is-visible");
+        macWindow.classList.add("is-waiting");
+
+        let frame = 0;
+        waitingSpinnerTimer = window.setInterval(() => {
+          frame = (frame + 1) % waitingFrames.length;
+          macWaitingSpinner.textContent = waitingFrames[frame];
+        }, 80);
+
+        waitingTimer = window.setInterval(() => {
+          const seconds = (performance.now() - waitingStartedAt) / 1000;
+          macWaitingTime.textContent = `${seconds.toFixed(1)}s`;
+        }, 100);
+
+        waitingPhases.slice(1).forEach((phase) => {
+          waitingPhaseTimers.push(
+            window.setTimeout(() => {
+              macWaitingLabel.textContent = phase.label;
+              if (phase.tokens != null) setTokenUsageK(phase.tokens);
+            }, phase.at)
+          );
+        });
+
+        waitingPhaseTimers.push(
+          window.setTimeout(() => {
+            showTerminalResult(performance.now() - waitingStartedAt);
+          }, resultAfterMs)
+        );
+      }
+
+      function isPressReturnOn() {
+        return (
+          document.getElementById("toggleReturn").getAttribute("aria-checked") ===
+          "true"
+        );
+      }
+
+      const demoCaption = document.getElementById("demoCaption");
+      let demoCaptionTimer = 0;
+      let demoCaptionDoneResolve = null;
+      const captionHoldMs = 5000;
+      const captionCopy = {
+        "en-US": {
+          offLanded: "It only typed into the input.",
+          onSubmitted: "Return was pressed for you.",
+          toggleOff: "OFF",
+          toggleOn: "ON",
+        },
+        "zh-CN": {
+          offLanded: "文字停在电脑输入框里，不会自动提交",
+          onSubmitted: "这里发生了自动提交",
+          toggleOff: "OFF",
+          toggleOn: "ON",
+        },
+      };
+
+      function captionFor(key) {
+        const pack = captionCopy[selectedLocaleId] || captionCopy["en-US"];
+        return pack[key] || captionCopy["en-US"][key] || "";
+      }
+
+      const toggleCaption = document.getElementById("toggleCaption");
+      const iphoneRoot = document.querySelector(".iphone");
+      let toggleCaptionTimer = 0;
+      let toggleCaptionDoneResolve = null;
+
+      function placeToggleCaptionBesideButton() {
+        if (!iphoneRoot || !toggleReturn) return;
+        const phoneRect = iphoneRoot.getBoundingClientRect();
+        const toggleRect = toggleReturn.getBoundingClientRect();
+        if (phoneRect.width < 2 || toggleRect.width < 2) return;
+        const left = toggleRect.right - phoneRect.left + 8;
+        const top = toggleRect.top + toggleRect.height / 2 - phoneRect.top;
+        toggleCaption.style.left = `${Math.round(left)}px`;
+        toggleCaption.style.top = `${Math.round(top)}px`;
+      }
+
+      function hideToggleStateCaption() {
+        window.clearTimeout(toggleCaptionTimer);
+        toggleCaptionTimer = 0;
+        if (toggleCaptionDoneResolve) {
+          const resolve = toggleCaptionDoneResolve;
+          toggleCaptionDoneResolve = null;
+          resolve();
+        }
+        toggleCaption.classList.remove("is-visible");
+        window.setTimeout(() => {
+          if (!toggleCaption.classList.contains("is-visible")) {
+            toggleCaption.hidden = true;
+            toggleCaption.textContent = "";
+          }
+        }, 220);
+      }
+
+      const toggleCaptionHoldMs = 2000;
+
+      function showToggleStateCaption(on, holdMs = toggleCaptionHoldMs) {
+        return new Promise((resolve) => {
+          if (toggleCaptionDoneResolve) {
+            const prev = toggleCaptionDoneResolve;
+            toggleCaptionDoneResolve = null;
+            prev();
+          }
+          window.clearTimeout(toggleCaptionTimer);
+          toggleCaptionDoneResolve = resolve;
+          toggleCaption.hidden = false;
+          toggleCaption.textContent = captionFor(on ? "toggleOn" : "toggleOff");
+          placeToggleCaptionBesideButton();
+          toggleCaption.classList.remove("is-visible");
+          void toggleCaption.offsetWidth;
+          toggleCaption.classList.add("is-visible");
+          toggleCaptionTimer = window.setTimeout(() => {
+            hideToggleStateCaption();
+          }, holdMs);
+        });
+      }
+
+      const macEnterKey = document.getElementById("macEnterKey");
+      let macEnterKeyTimer = 0;
+
+      function hideMacEnterKey() {
+        window.clearTimeout(macEnterKeyTimer);
+        macEnterKeyTimer = 0;
+        macEnterKey.classList.remove("is-visible");
+      }
+
+      function flashMacEnterKey() {
+        // Stay visible until hideDemoCaption / hideMacEnterKey — same 5s clock as caption.
+        window.clearTimeout(macEnterKeyTimer);
+        macEnterKey.classList.add("is-visible");
+      }
+
+      function hideDemoCaption() {
+        window.clearTimeout(demoCaptionTimer);
+        demoCaptionTimer = 0;
+        if (demoCaptionDoneResolve) {
+          const resolve = demoCaptionDoneResolve;
+          demoCaptionDoneResolve = null;
+          resolve();
+        }
+        demoCaption.classList.remove("is-visible");
+        hideMacEnterKey();
+        window.setTimeout(() => {
+          if (!demoCaption.classList.contains("is-visible")) {
+            demoCaption.hidden = true;
+            demoCaption.textContent = "";
+          }
+        }, 220);
+      }
+
+      function showDemoCaption(message, holdMs = captionHoldMs) {
+        return new Promise((resolve) => {
+          if (demoCaptionDoneResolve) {
+            const prev = demoCaptionDoneResolve;
+            demoCaptionDoneResolve = null;
+            prev();
+          }
+          window.clearTimeout(demoCaptionTimer);
+          demoCaptionDoneResolve = resolve;
+          demoCaption.hidden = false;
+          demoCaption.textContent = message;
+          demoCaption.classList.remove("is-visible");
+          void demoCaption.offsetWidth;
+          demoCaption.classList.add("is-visible");
+          demoCaptionTimer = window.setTimeout(() => {
+            hideDemoCaption();
+          }, holdMs);
+        });
+      }
+
+      function sendPhoneTextToTerminal(rawText) {
+        const text = String(rawText || "").trim();
+        if (!text || terminalBusy) return Promise.resolve(false);
+
+        const pressReturn = isPressReturnOn();
+        terminalBusy = true;
+        stopDictationTyping();
+        setListening(false);
+        stopWaitingState();
+        clearTerminalResult();
+        setTokenUsageK(0);
+        field.value = "";
+        macInputText.textContent = "";
+        macInput.classList.add("is-receiving");
+        macInput.classList.remove("is-sending");
+
+        return new Promise((resolve) => {
+          let i = 0;
+          window.clearInterval(terminalSendTimer);
+          // Type into the Terminal input; only submit (Return) when the toggle is on.
+          terminalSendTimer = window.setInterval(() => {
+            i += 1;
+            macInputText.textContent = text.slice(0, i);
+            if (i >= text.length) {
+              window.clearInterval(terminalSendTimer);
+              terminalSendTimer = 0;
+              macInput.classList.remove("is-receiving");
+              if (!pressReturn) {
+                // First caption: hold 5s, then clear the Mac input and continue.
+                showDemoCaption(captionFor("offLanded")).then(() => {
+                  macInputText.textContent = "";
+                  terminalBusy = false;
+                  resolve(true);
+                });
+                return;
+              }
+              macInput.classList.add("is-sending");
+              window.setTimeout(() => {
+                appendTerminalLine(text, true);
+                macInputText.textContent = "";
+                macInput.classList.remove("is-sending");
+                // Enter press + second caption appear together (5s, non-blocking).
+                flashMacEnterKey();
+                showDemoCaption(captionFor("onSubmitted"));
+                const resultDone = new Promise((r) => {
+                  waitingResultResolve = r;
+                });
+                startWaitingState();
+                terminalBusy = false;
+                resultDone.then(() => resolve(true));
+              }, 220);
+            }
+          }, 28);
+        });
+      }
+
+      document.getElementById("send").addEventListener("click", () => {
+        if (demoRunning) return;
+        const text = field.value.trim();
+        if (!text) return;
+        sendPhoneTextToTerminal(text);
+      });
+
+      const runDemoBtn = document.getElementById("runDemo");
+
+      function demoPause(ms) {
+        return new Promise((resolve) => window.setTimeout(resolve, ms));
+      }
+
+      function demoLocaleSamples() {
+        return demoSamples[selectedLocaleId] || demoSamples["en-US"];
+      }
+
+      async function resetDemoStage() {
+        stopDictationTyping();
+        setListening(false);
+        window.clearInterval(terminalSendTimer);
+        terminalSendTimer = 0;
+        terminalBusy = false;
+        if (waitingResultResolve) {
+          const resolve = waitingResultResolve;
+          waitingResultResolve = null;
+          resolve();
+        }
+        stopWaitingState();
+        clearTerminalResult();
+        hideDemoCaption();
+        hideToggleStateCaption();
+        setTokenUsageK(0);
+        field.value = "";
+        macInputText.textContent = "";
+        macInput.classList.remove("is-receiving", "is-sending");
+        macMain.querySelectorAll(".mac-line.is-sent").forEach((el) => el.remove());
+        setToggleChecked(toggleReturn, false);
+        setToggleChecked(toggleShortcuts, false);
+        updateFieldOutline();
+      }
+
+      async function runPressReturnDemo() {
+        if (demoRunning) return;
+        demoRunning = true;
+        runDemoBtn.disabled = true;
+        try {
+          await resetDemoStage();
+          // Announce Press Return is off, near the toggle.
+          await showToggleStateCaption(false);
+          await demoPause(demoBeats.openHoldMs);
+
+          const samples = demoLocaleSamples();
+
+          // Beat 1–2: dictate short line, Send with Press Return OFF → lands in input.
+          await startDictationTyping(samples.off);
+          await demoPause(demoBeats.afterDictationMs);
+          await sendPhoneTextToTerminal(samples.off);
+          await demoPause(demoBeats.afterOffSendMs);
+
+          // Beat 3: turn Press Return ON (pulse) and announce On near the toggle.
+          await setToggleChecked(toggleReturn, true, { pulse: true, announce: true });
+          await demoPause(demoBeats.afterToggleOnMs);
+
+          // Beat 4–5: dictate full sample, Send with Press Return ON → submit + result.
+          await startDictationTyping(samples.on);
+          await demoPause(demoBeats.beforeOnSendMs);
+          await sendPhoneTextToTerminal(samples.on);
+          await demoPause(demoBeats.afterResultMs);
+        } finally {
+          demoRunning = false;
+          runDemoBtn.disabled = false;
+        }
+      }
+
+      runDemoBtn.addEventListener("click", () => {
+        runPressReturnDemo();
+      });
+
+      let phoneImacSyncRaf = 0;
+      function syncPhoneScreenToImac() {
+        cancelAnimationFrame(phoneImacSyncRaf);
+        phoneImacSyncRaf = requestAnimationFrame(() => {
+          const iphone = document.querySelector(".iphone");
+          const imac = document.querySelector(".imac");
+          const imacScreen = document.querySelector(".imac-screen");
+          if (!iphone || !imac || !imacScreen) return;
+          // Full-bleed phone mode: leave CSS in charge.
+          if (window.matchMedia("(max-width: 430px)").matches) {
+            iphone.style.left = "";
+            iphone.style.top = "";
+            iphone.style.width = "";
+            iphone.style.removeProperty("--iphone-scale");
+            return;
+          }
+          const imacW = imac.clientWidth;
+          const imacH = imac.clientHeight;
+          if (imacW < 2 || imacH < 2) return;
+
+          const screenL = imacW * 0.022863;
+          const screenT = imacH * 0.027858;
+          const screenW = imacW * 0.954275;
+          const screenH = imacH * 0.626812;
+
+          // Phone screen height = ¾ of iMac screen height; layout size stays fixed via scale.
+          const phoneScreenRatio = 0.645093;
+          const targetPhoneScreenH = screenH * 0.9;
+          const iphoneH = targetPhoneScreenH / phoneScreenRatio;
+          const iphoneW = iphoneH * (1114 / 1080);
+
+          // Stack above the iMac screen (z-index).
+          // Horizontal: phone chrome center at ½ across the iMac screen.
+          // Vertical: arm/hand bottom ↔ iMac stand foot (y≈537.5 in 640×548 viewBox).
+          const phoneChromeCenter = 0.492; // body center in iphone.svg artboard
+          const armBottomFrac = 0.98;
+          const imacBaseBottom = imacH * (537.504 / 548);
+          const screenAnchorX = screenL + screenW * 0.5;
+          const left = screenAnchorX - phoneChromeCenter * iphoneW;
+          const top = imacBaseBottom - iphoneH * armBottomFrac;
+
+          iphone.style.width = `${Math.round(iphoneW * 100) / 100}px`;
+          iphone.style.left = `${Math.round(left * 100) / 100}px`;
+          iphone.style.top = `${Math.round(top * 100) / 100}px`;
+
+          const logicalW =
+            parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--phone-w")) ||
+            393;
+          const holeW = iphoneW * 0.288446;
+          if (holeW > 2 && logicalW > 2) {
+            const scale = holeW / logicalW;
+            iphone.style.setProperty("--iphone-scale", String(Math.round(scale * 10000) / 10000));
+            // Match Mac terminal type to the phone's on-screen (scaled) text size.
+            const phoneEl = document.getElementById("phone");
+            const pcs = phoneEl ? getComputedStyle(phoneEl) : null;
+            for (const key of [
+              "--text-body",
+              "--text-subheadline",
+              "--text-caption",
+              "--text-caption2",
+              "--text-status",
+            ]) {
+              const layoutPx = pcs ? parseFloat(pcs.getPropertyValue(key)) : NaN;
+              if (!layoutPx) continue;
+              const visualPx = Math.round(layoutPx * scale * 100) / 100;
+              imacScreen.style.setProperty(key, `${visualPx}px`);
+            }
+          }
+          updateFieldOutline();
+          if (toggleCaption.classList.contains("is-visible")) {
+            placeToggleCaptionBesideButton();
+          }
+        });
+      }
+
+      updateFieldOutline();
+      syncPhoneScreenToImac();
+      window.addEventListener("resize", () => {
+        syncPhoneScreenToImac();
+        updateFieldOutline();
+      });
+      if (window.ResizeObserver) {
+        new ResizeObserver(updateFieldOutline).observe(fieldWrap);
+        const imacEl = document.querySelector(".imac");
+        if (imacEl) new ResizeObserver(syncPhoneScreenToImac).observe(imacEl);
+      }
+    </script>
+  </body>
+</html>
