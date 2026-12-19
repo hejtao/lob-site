@@ -285,9 +285,6 @@
         border: none;
         border-radius: 0;
         box-shadow: none;
-        /* Fade in once solo chrome is ready; Terminal already visible. */
-        opacity: 0;
-        transition: opacity 0.22s ease;
         overflow: visible;
         background: transparent;
         flex: 0 0 auto;
@@ -297,10 +294,6 @@
           -0.75 * 100% * var(--mac-aspect-h) / var(--mac-aspect-w) - 12px
         );
         align-self: center;
-      }
-
-      html.is-embed-mobile .stage.is-ready .iphone {
-        opacity: 1;
       }
 
       html.is-embed-mobile .iphone-frame-hand,
@@ -448,9 +441,41 @@
         opacity: 1;
       }
 
-      /* Mobile: Terminal is CSS-only — show it immediately; phone fades in above. */
-      html.is-embed-mobile .stage {
-        opacity: 1;
+      /* First paint: hide the whole demo until chrome is ready, then show it together. */
+      .demo-loading {
+        position: fixed;
+        inset: 0;
+        z-index: 200;
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+      }
+
+      .demo-loading-icon {
+        width: 28px;
+        height: 28px;
+        border: 2.5px solid rgba(23, 23, 25, 0.14);
+        border-top-color: #171719;
+        border-radius: 50%;
+        animation: demo-loading-spin 0.7s linear infinite;
+      }
+
+      html.is-demo-ready .demo-loading {
+        display: none;
+      }
+
+      @keyframes demo-loading-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .demo-loading-icon {
+          animation: none;
+          border-top-color: rgba(23, 23, 25, 0.14);
+          border-right-color: #171719;
+        }
       }
 
       .iphone {
@@ -2159,6 +2184,9 @@
     </style>
   </head>
   <body>
+    <div class="demo-loading" role="status" aria-live="polite" aria-label="Loading">
+      <span class="demo-loading-icon" aria-hidden="true"></span>
+    </div>
     <div class="stage">
     <div class="imac" aria-label="iMac">
       <div class="demo-controls" id="demoControls">
@@ -2474,8 +2502,8 @@
     </div>
 
     <script>
-      // Show chrome once frames are ready. Mobile shows Terminal immediately and
-      // only waits on the solo phone image (island can pop in afterward).
+      // Keep the loading icon up until device chrome is ready, then show the
+      // whole demo together on desktop and mobile.
       (function revealStageWhenFramesReady() {
         const stage = document.querySelector(".stage");
         if (!stage) return;
@@ -2485,7 +2513,7 @@
         const imgs = Array.from(
           stage.querySelectorAll(
             isEmbedMobile
-              ? ".iphone-frame-solo"
+              ? ".iphone-frame-solo, .dynamic-island"
               : ".imac-frame, .iphone-frame-hand, .iphone-fingers, .dynamic-island"
           )
         );
@@ -2494,7 +2522,8 @@
           if (ready) return;
           ready = true;
           stage.classList.add("is-ready");
-          if (isEmbedMobile && window.parent && window.parent !== window) {
+          document.documentElement.classList.add("is-demo-ready");
+          if (window.parent && window.parent !== window) {
             try {
               window.parent.postMessage({ type: "lob-demo-ready" }, "*");
             } catch (_) {
@@ -2518,8 +2547,7 @@
             img.addEventListener("error", done, { once: true });
           }
         });
-        // Mobile: short fallback so a slow phone image cannot stall the UI.
-        window.setTimeout(markReady, isEmbedMobile ? 700 : 2500);
+        window.setTimeout(markReady, 2500);
       })();
 
       const fieldWrap = document.querySelector(".field-wrap");
@@ -4128,14 +4156,21 @@
           });
           return;
         }
-        demoCaption.classList.remove("is-send-caption");
-        const left = sendRect.right - imacRect.left + 8;
-        const top = sendRect.top + sendRect.height / 2 - imacRect.top;
-        demoCaption.style.left = `${Math.round(left)}px`;
+        // Desktop: red-dot above Send at the horizontal midpoint; caption grows right.
+        const before = getComputedStyle(demoCaption, "::before");
+        const dotW = parseFloat(before.width) || 14;
+        const captionLeft =
+          sendRect.left - imacRect.left + sendRect.width / 2 - dotW / 2;
+        demoCaption.classList.add("is-send-caption");
+        demoCaption.classList.remove("is-wrapped");
+        demoCaption.style.whiteSpace = "nowrap";
+        demoCaption.style.left = `${Math.round(captionLeft)}px`;
         demoCaption.style.right = "auto";
-        demoCaption.style.top = `${Math.round(top)}px`;
-        demoCaption.style.maxWidth = "";
-        demoCaption.style.transform = "";
+        demoCaption.style.top = `${Math.round(
+          sendRect.top - imacRect.top - 6
+        )}px`;
+        demoCaption.style.maxWidth = "none";
+        demoCaption.style.transform = "translateY(-100%)";
       }
 
       function placeDemoCaption() {

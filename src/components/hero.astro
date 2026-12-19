@@ -32,6 +32,9 @@ const demoSrc =
   </div>
   <div class="hero-slot">
     <div class="hero-frame">
+      <div class="hero-demo-loading" role="status" aria-live="polite" aria-label={locale === "zh" ? "加载中" : "Loading"}>
+        <span class="hero-demo-loading-icon" aria-hidden="true"></span>
+      </div>
       <iframe
         id="heroDemo"
         class="hero-demo"
@@ -67,6 +70,47 @@ const demoSrc =
     height: 100%;
     border: 0;
     background: transparent;
+    opacity: 0;
+  }
+
+  .hero-demo-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+
+  .hero-demo-loading-icon {
+    width: 28px;
+    height: 28px;
+    border: 2.5px solid rgba(23, 23, 25, 0.14);
+    border-top-color: #171719;
+    border-radius: 50%;
+    animation: hero-demo-loading-spin 0.7s linear infinite;
+  }
+
+  .hero-frame.is-demo-ready .hero-demo {
+    opacity: 1;
+  }
+
+  .hero-frame.is-demo-ready .hero-demo-loading {
+    display: none;
+  }
+
+  @keyframes hero-demo-loading-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-demo-loading-icon {
+      animation: none;
+      border-top-color: rgba(23, 23, 25, 0.14);
+      border-right-color: #171719;
+    }
   }
 
   /* Mobile overrides must come after .hero-demo so position:static wins.
@@ -96,6 +140,11 @@ const demoSrc =
       height: auto;
       min-height: 480px;
       background: transparent;
+      opacity: 0;
+    }
+
+    .hero-demo-loading {
+      min-height: 480px;
     }
 
     .hero-frame.is-demo-ready {
@@ -139,5 +188,8 @@ const demoSrc =
         frame.style.height = h;
       }
     });
+    window.setTimeout(() => {
+      if (frame instanceof HTMLElement) frame.classList.add("is-demo-ready");
+    }, 3000);
   }
 </script>
